@@ -52,13 +52,16 @@ const buy = (wallet, mint, ago, sol = 1) => ({ wallet, mint, time: now - ago * m
 const scores = { W1: { winRate: 60, trades: 25, pnlSol: 2 }, W2: { winRate: 60, trades: 25, pnlSol: 2 }, STAR: { winRate: 80, trades: 45, pnlSol: 9 } };
 let sig = C.findSignals([buy('W1', 'X', 20), buy('W2', 'X', 5)], scores, now);
 assert.strictEqual(sig.length, 1); assert.deepStrictEqual(sig[0].wallets.sort(), ['W1', 'W2']); assert.strictEqual(sig[0].firstAt, now - 20 * min);
+assert.strictEqual(C.findSignals([buy('W1', 'X', 10)], scores, now).length, 1, 'one watched wallet is enough');
 assert.strictEqual(C.findSignals([buy('W1', 'X', 40), buy('W2', 'X', 5)], scores, now).length, 1, '40 min is still inside the 60 min window');
-assert.strictEqual(C.findSignals([buy('W1', 'X', 70), buy('W2', 'X', 5)], scores, now).length, 0, 'first buy outside 60 min');
-assert.strictEqual(C.findSignals([buy('W1', 'X', 10), buy('W1', 'X', 5)], scores, now).length, 0, 'same wallet twice is one wallet');
-assert.strictEqual(C.findSignals([buy('STAR', 'Y', 3)], scores, now).length, 1, 'one very strong wallet is enough');
-assert.strictEqual(C.findSignals([buy('MID', 'Z', 3)], { ...scores, MID: { winRate: 65, trades: 20, pnlSol: 2 } }, now).length, 1, '65% over 20 trades is strong enough alone');
-assert.strictEqual(C.findSignals([buy('WEAK', 'Z', 3)], { ...scores, WEAK: { winRate: 64, trades: 20, pnlSol: 2 } }, now).length, 0, 'just under the strong bar still needs a second wallet');
-assert.strictEqual(C.findSignals([buy('W1', 'X', 10, 0.05), buy('W2', 'X', 5)], scores, now).length, 0, 'dust buys ignored');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 70)], scores, now).length, 0, 'buy outside 60 min is ignored');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 70), buy('W2', 'X', 5)], scores, now).length, 1, 'a later wallet still in the window is enough on its own');
+sig = C.findSignals([buy('W1', 'X', 10), buy('W1', 'X', 5)], scores, now);
+assert.strictEqual(sig.length, 1, 'same wallet buying twice is still one signal');
+assert.deepStrictEqual(sig[0].wallets, ['W1']);
+assert.strictEqual(C.findSignals([buy('W1', 'X', 10, 0.05)], scores, now).length, 0, 'dust buy ignored');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 10, 0.05), buy('W2', 'X', 5, 0.05)], scores, now).length, 0, 'dust buys ignored even from two wallets');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 10, 0.05), buy('W2', 'X', 5)], scores, now).length, 1, 'a non-dust buy still signals if the other is dust');
 
 // ---- exits: majority of copied wallets sold ----
 const sells = [{ wallet: 'W1', mint: 'X', time: now }, { wallet: 'W9', mint: 'X', time: now }, { wallet: 'W2', mint: 'X', time: now - 60 * min }];

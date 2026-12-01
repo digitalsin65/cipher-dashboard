@@ -23,8 +23,8 @@ const W = {
   dropWinRate: 40,          // a watched wallet below this (or with negative P/L) on re-score is dropped
   pollMs: 60e3,             // check watched wallets for new swaps every minute
   signalWindowMs: 60 * 60e3,
-  minWallets: 2,            // buyers needed for a signal...
-  strongWinRate: 65, strongTrades: 20, // ...or 1 wallet this good
+  minWallets: 1,            // a buy by any one watched wallet is a signal (dust under minBuySol is ignored)
+  strongWinRate: 65, strongTrades: 20, // kept for isStrong(); no longer required to fire a signal
   minBuySol: 0.2,           // ignore dust buys
   rpcGapMs: 1100,           // per method: the public RPC allows about 10 calls per method per 10 s (x-ratelimit-method-limit)
 };
@@ -133,6 +133,7 @@ function historyCheck(sigs, now = Date.now()) {
 }
 function isStrong(sc) { return sc && sc.winRate >= W.strongWinRate && sc.trades >= W.strongTrades && sc.pnlSol > 0; }
 // Signals: buys by watched wallets within the window. Returns [{ mint, wallets, firstAt, firstSol }] that meet the rule.
+// One watched wallet is enough. Repeat buys of the same mint collapse to one signal (unique wallets, earliest time).
 function findSignals(buys, scores, now = Date.now()) {
   const byMint = {};
   for (const b of buys) {
@@ -140,7 +141,7 @@ function findSignals(buys, scores, now = Date.now()) {
     const m = byMint[b.mint] = byMint[b.mint] || { mint: b.mint, wallets: new Set(), firstAt: b.time };
     m.wallets.add(b.wallet); m.firstAt = Math.min(m.firstAt, b.time);
   }
-  return Object.values(byMint).filter(m => m.wallets.size >= W.minWallets || [...m.wallets].some(w => isStrong(scores[w])))
+  return Object.values(byMint).filter(m => m.wallets.size >= W.minWallets)
     .map(m => ({ mint: m.mint, wallets: [...m.wallets], firstAt: m.firstAt }));
 }
 
