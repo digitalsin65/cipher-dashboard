@@ -38,12 +38,13 @@ let sc = C.scoreSwaps([
 assert.strictEqual(sc.trades, 3); assert.strictEqual(sc.wins, 2); near(sc.winRate, 200 / 3, 'win rate'); near(sc.pnlSol, 0.9, 'realised SOL');
 // qualifies / drop rules
 assert.ok(C.qualifies({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3 }));
-assert.ok(!C.qualifies({ txPerDay: 40, trades: 19, winRate: 60, pnlSol: 3 }), 'too few trades');
-assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 54, pnlSol: 3 }), 'win rate too low');
+assert.ok(C.qualifies({ txPerDay: 40, trades: 10, winRate: 50, pnlSol: 0.2 }), 'new floor: 10 trades at 50% still qualifies');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 9, winRate: 60, pnlSol: 3 }), 'too few trades');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 49, pnlSol: 3 }), 'win rate too low');
 assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 70, pnlSol: -1 }), 'losing money');
 assert.ok(!C.qualifies({ txPerDay: 500, trades: 25, winRate: 70, pnlSol: 3 }), 'bot');
-assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 44, pnlSol: 3 }) && C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: -0.1 }));
-assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 50, pnlSol: 1 }), 'slipping a bit (50%) is kept');
+assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 39, pnlSol: 3 }) && C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: -0.1 }));
+assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 42, pnlSol: 1 }), 'slipping a bit (42%) is kept');
 
 // ---- signals ----
 const now = 1_800_000_000_000, min = 60e3;
@@ -51,9 +52,12 @@ const buy = (wallet, mint, ago, sol = 1) => ({ wallet, mint, time: now - ago * m
 const scores = { W1: { winRate: 60, trades: 25, pnlSol: 2 }, W2: { winRate: 60, trades: 25, pnlSol: 2 }, STAR: { winRate: 80, trades: 45, pnlSol: 9 } };
 let sig = C.findSignals([buy('W1', 'X', 20), buy('W2', 'X', 5)], scores, now);
 assert.strictEqual(sig.length, 1); assert.deepStrictEqual(sig[0].wallets.sort(), ['W1', 'W2']); assert.strictEqual(sig[0].firstAt, now - 20 * min);
-assert.strictEqual(C.findSignals([buy('W1', 'X', 40), buy('W2', 'X', 5)], scores, now).length, 0, 'first buy outside 30 min');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 40), buy('W2', 'X', 5)], scores, now).length, 1, '40 min is still inside the 60 min window');
+assert.strictEqual(C.findSignals([buy('W1', 'X', 70), buy('W2', 'X', 5)], scores, now).length, 0, 'first buy outside 60 min');
 assert.strictEqual(C.findSignals([buy('W1', 'X', 10), buy('W1', 'X', 5)], scores, now).length, 0, 'same wallet twice is one wallet');
 assert.strictEqual(C.findSignals([buy('STAR', 'Y', 3)], scores, now).length, 1, 'one very strong wallet is enough');
+assert.strictEqual(C.findSignals([buy('MID', 'Z', 3)], { ...scores, MID: { winRate: 65, trades: 20, pnlSol: 2 } }, now).length, 1, '65% over 20 trades is strong enough alone');
+assert.strictEqual(C.findSignals([buy('WEAK', 'Z', 3)], { ...scores, WEAK: { winRate: 64, trades: 20, pnlSol: 2 } }, now).length, 0, 'just under the strong bar still needs a second wallet');
 assert.strictEqual(C.findSignals([buy('W1', 'X', 10, 0.05), buy('W2', 'X', 5)], scores, now).length, 0, 'dust buys ignored');
 
 // ---- exits: majority of copied wallets sold ----
@@ -88,17 +92,31 @@ assert.strictEqual(C.rejectReason({ ...base, fresh: true, trades: 0 }), 'fresh')
 assert.ok(!C.qualifies({ ...base, fresh: true }), 'fresh wallets never qualify');
 assert.strictEqual(C.rejectReason({ ...base, trades: 0, buys: 0, unboughtSells: 40 }), 'insider', 'sells only coins it never bought');
 assert.strictEqual(C.rejectReason({ ...base, trades: 5, buys: 10, unboughtSells: 12 }), 'fewTrades', 'some unbought sells but also buys: just too few trades');
-assert.strictEqual(C.rejectReason({ ...base, trades: 19 }), 'fewTrades');
+assert.strictEqual(C.rejectReason({ ...base, trades: 9 }), 'fewTrades');
+assert.strictEqual(C.rejectReason({ ...base, trades: 10, winRate: 50 }), null, 'exactly at the new floor');
 assert.strictEqual(C.rejectReason({ ...base, winRate: 70, pnlSol: -1 }), 'losing');
-assert.strictEqual(C.rejectReason({ ...base, winRate: 50 }), 'lowWin');
+assert.strictEqual(C.rejectReason({ ...base, winRate: 49 }), 'lowWin');
 assert.ok(C.REASONS.fresh && C.REASONS.insider && C.REASONS.fewTrades && C.REASONS.losing && C.REASONS.lowWin && C.REASONS.bot);
 assert.strictEqual(C.dropReason(base), null);
 assert.match(C.dropReason({ ...base, pnlSol: -0.1 }), /losing/);
-assert.match(C.dropReason({ ...base, winRate: 40 }), /win rate/);
+assert.match(C.dropReason({ ...base, winRate: 39 }), /win rate/);
 assert.match(C.dropReason({ ...base, bot: true }), /bot/);
 // scoreSwaps counts sells of coins never bought in the window
 sc = C.scoreSwaps([sw('Z', 'sell', 10, 1, 1), sw('Z', 'sell', 10, 1, 2), sw('Y', 'buy', 5, 1, 3)]);
 assert.strictEqual(sc.unboughtSells, 2); assert.strictEqual(sc.buys, 1);
+
+// ---- reconsider already-scored wallets after the criteria were relaxed ----
+const almost = { wallet: 'ALMOST', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 52, pnlSol: 1.2, scoredAt: 1, reason: 'fewTrades' };
+const tight = { wallet: 'TIGHT', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 49, pnlSol: 1.2, scoredAt: 1, reason: 'fewTrades' };
+const wasFresh = { wallet: 'OLDFRESH', txPerDay: 15, ageDays: 2.5, historyTx: 35, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
+const stillFresh = { wallet: 'STILLFRESH', txPerDay: 20, ageDays: 0.4, historyTx: 12, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
+const st = { scored: { ALMOST: almost, TIGHT: tight, OLDFRESH: wasFresh, STILLFRESH: stillFresh }, watch: {}, queue: [] };
+const rec = C.reconsiderWatchlist(st);
+assert.strictEqual(rec.promoted, 1, '12 trades at 52% now watched');
+assert.ok(st.watch.ALMOST && !st.watch.TIGHT, '49% still rejected');
+assert.strictEqual(st.queue[0], 'OLDFRESH', 'former fresh wallet now old enough is queued for a full score');
+assert.ok(!st.queue.includes('STILLFRESH') && st.scored.STILLFRESH.fresh && st.scored.STILLFRESH.reason === 'fresh', 'still-fresh wallet stays rejected');
+assert.ok(!C.isFreshScore({ historyTx: 35, ageDays: 2.5 }) && C.isFreshScore({ historyTx: 12, ageDays: 0.4 }));
 
 // ---- engine, end to end with a fake Solana RPC: rejection reasons, watchlist, re-score drops ----
 (async () => {

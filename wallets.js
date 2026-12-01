@@ -7,24 +7,24 @@
 //  - DexScreener official API: which coins are pumping (to find candidate wallets).
 //  - GeckoTerminal public API: recent trades on those coins (who sold into the pump), through the shared throttle.
 const W = {
-  minWinRate: 55,           // % of closed positions that made money
-  minTrades: 20,            // closed positions in the scored history
+  minWinRate: 50,           // % of closed positions that made money
+  minTrades: 10,            // closed positions in the scored history
   maxTxPerDay: 300,         // more than this looks like a bot / MEV (hundreds of trades a day)
   scoreTxs: 200,            // how many recent transactions to read per wallet when scoring on the free public RPC...
   scoreTxsCustom: 400,      // ...and with your own RPC (Helius), which is fast enough to read twice as much history
-  minHistoryTx: 50,         // fewer transactions than this in its whole visible history = a fresh throwaway wallet...
-  minAgeDays: 3,            // ...or a first transaction less than 3 days ago. Skipped after one cheap call.
+  minHistoryTx: 30,         // fewer transactions than this in its whole visible history = a fresh throwaway wallet...
+  minAgeDays: 2,            // ...or a first transaction less than 2 days ago. Skipped after one cheap call.
   maxWatch: 30, minWatch: 10,
   candidatesPerRefresh: 60, // candidate wallets queued per refresh (most new or bot wallets cost just one call)
   pumpsPerRefresh: 8,       // pumping coins whose recent sellers become candidates
   dailyCalls: 28000,        // RPC calls per day for scoring and discovery (Helius free plan: 1M credits a month)
   pollEachMs: 6e3,          // poll interval grows with the watchlist: 6 s per wallet (30 wallets = every 3 min), at least every minute
   refreshMs: 24 * 3600e3,   // re-discover and re-score once a day
-  dropWinRate: 45,          // a watched wallet below this (or with negative P/L) on re-score is dropped
+  dropWinRate: 40,          // a watched wallet below this (or with negative P/L) on re-score is dropped
   pollMs: 60e3,             // check watched wallets for new swaps every minute
-  signalWindowMs: 30 * 60e3,
+  signalWindowMs: 60 * 60e3,
   minWallets: 2,            // buyers needed for a signal...
-  strongWinRate: 75, strongTrades: 40, // ...or 1 wallet this good
+  strongWinRate: 65, strongTrades: 20, // ...or 1 wallet this good
   minBuySol: 0.2,           // ignore dust buys
   rpcGapMs: 1100,           // per method: the public RPC allows about 10 calls per method per 10 s (x-ratelimit-method-limit)
 };
@@ -73,6 +73,33 @@ function scoreSwaps(swaps) {
   return { trades, wins, winRate: trades ? wins / trades * 100 : 0, pnlSol: +pnlSol.toFixed(3), swaps: swaps.length, tokens: Object.keys(pos).length, buys, unboughtSells };
 }
 function qualifies(sc) { return !sc.bot && !sc.fresh && sc.txPerDay <= W.maxTxPerDay && sc.trades >= W.minTrades && sc.winRate >= W.minWinRate && sc.pnlSol > 0; }
+// Recompute the cheap "fresh throwaway" check from stored history, so a threshold change can un-skip a wallet without another RPC call.
+function isFreshScore(sc) {
+  if (!sc || sc.bot) return false;
+  const tx = sc.historyTx || 0, age = sc.ageDays || 0;
+  return tx < W.minHistoryTx || (tx < 1000 && age < W.minAgeDays);
+}
+// Re-apply today's rules to already-scored wallets, so relaxing the criteria takes effect without waiting 3 days to re-score.
+// Fresh rejects that would now pass the history check are queued for a full swap read; others that now qualify are watched immediately.
+function reconsiderWatchlist(C) {
+  if (!C || !C.scored) return { promoted: 0, queued: 0 };
+  C.watch = C.watch || {}; C.queue = C.queue || [];
+  let promoted = 0, queued = 0;
+  for (const sc of Object.values(C.scored)) {
+    if (!sc || !sc.wallet || C.watch[sc.wallet]) continue;
+    if ((sc.fresh || sc.reason === 'fresh') && !sc.bot && !isFreshScore(sc) && !(sc.trades > 0)) {
+      sc.fresh = false;
+      sc.reason = rejectReason(sc);
+      if (!C.queue.includes(sc.wallet) && C.job?.wallet !== sc.wallet) { C.queue.push(sc.wallet); queued++; }
+      continue;
+    }
+    if (isFreshScore(sc)) { sc.fresh = true; sc.reason = 'fresh'; continue; }
+    sc.fresh = false;
+    sc.reason = rejectReason(sc);
+    if (qualifies(sc)) { C.watch[sc.wallet] = sc; promoted++; }
+  }
+  return { promoted, queued };
+}
 // Why a scored wallet didn't make the watchlist (null if it qualifies). Checked in this order.
 const REASONS = { bot: 'bot or very busy (over ' + W.maxTxPerDay + ' tx a day)', fresh: 'new wallet (under ' + W.minHistoryTx + ' tx or under ' + W.minAgeDays + ' days old)', insider: 'only sells coins it never bought (developer or insider)', fewTrades: 'too few closed trades (under ' + W.minTrades + ')', losing: 'losing money', lowWin: 'win rate under ' + W.minWinRate + '%' };
 function rejectReason(sc) {
@@ -305,6 +332,7 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
       S0.copy = S0.copy || {};
       const C = S0.copy;
       C.watch = C.watch || {}; C.scored = C.scored || {}; C.queue = C.queue || []; C.lastSig = C.lastSig || {}; C.buys = C.buys || []; C.sells = C.sells || []; C.dropped = C.dropped || [];
+      reconsiderWatchlist(C);
       await refreshSolUsd().catch(() => {});
       const calls0 = rpc.calls;
       if (!C.lastDiscover || Date.now() - C.lastDiscover > W.refreshMs || (!C.queue.length && !C.job && Object.keys(C.watch).length < W.minWatch && Date.now() - C.lastDiscover > 2 * 3600e3)) await discover(C);
@@ -347,4 +375,4 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
   return { tick, signals, soldInfo, info, get solUsd() { return solUsd; } };
 }
 
-module.exports = { W, SOL, REASONS, parseSwap, scoreSwaps, qualifies, rejectReason, dropReason, historyCheck, interleave, isStrong, findSignals, candidatesFromTrades, majoritySold, shouldDrop, createRpc, scoreWallet, createCopy };
+module.exports = { W, SOL, REASONS, parseSwap, scoreSwaps, qualifies, rejectReason, dropReason, historyCheck, isFreshScore, reconsiderWatchlist, interleave, isStrong, findSignals, candidatesFromTrades, majoritySold, shouldDrop, createRpc, scoreWallet, createCopy };
