@@ -77,7 +77,20 @@ assert.ok(st2.closed[0].pnl < 0 && pt._onCooldown(st2, 'DEAD1', 'DEAD'), 'losing
 
 // 6. Strategy settings
 assert.strictEqual(pt._STRATS.fresh.positionUsd, 50);
-assert.ok(pt._STRATS.recoup.off && !pt._STRATS.fresh.off && !pt._STRATS.trending.off && !pt._STRATS.chart.off);
+assert.ok(!pt._STRATS.recoup, 'Recoup and run is gone');
+assert.ok(!pt._STRATS.fresh.off && !pt._STRATS.trending.off && !pt._STRATS.chart.off);
+const retired = pt._retireRemovedStrategies({
+  strategies: { fresh: { cash: 900, open: [], closed: [] }, recoup: { cash: 12, open: [{ token: 'X' }], closed: [{ pnl: -80 }] } },
+  skipped: [{ strat: 'recoup', token: 'X' }, { strat: 'fresh', token: 'Y' }],
+});
+assert.ok(retired.recoup && retired.recoup.cash === 12 && retired.recoup.open.length === 1, 'old recoup block is returned for the archive');
+const leftover = { strategies: { fresh: { cash: 900, open: [], closed: [] }, recoup: { cash: 12, open: [], closed: [] } }, skipped: [{ strat: 'recoup' }, { strat: 'fresh' }] };
+pt._retireRemovedStrategies(leftover);
+assert.ok(!leftover.strategies.recoup && leftover.strategies.fresh.cash === 900, 'recoup dropped, other strategies kept');
+assert.strictEqual(leftover.skipped.length, 1);
+assert.strictEqual(leftover.skipped[0].strat, 'fresh');
+assert.strictEqual(pt._retireRemovedStrategies({ strategies: { fresh: {} } }), null, 'already-clean state is a no-op');
+
 
 // 7. Dead / fading volume, sell pressure, daily bleed, stalled trade
 const healthy = () => ago(3);

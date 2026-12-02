@@ -30,8 +30,6 @@ const CHART_EXIT_REASONS = [
 ];
 const COOLDOWN_REASONS = STOP_REASONS.concat(CHART_EXIT_REASONS);
 const symKey = sym => 'sym:' + String(sym || '').trim().toLowerCase();
-const RECOUP_AT = 1.00;         // recoup strategy: sell half at +100% to get the stake back
-const RUNNER_TP = 2.00;         // recoup strategy: sell the rest at +200%
 const MAX_HOLD_H = 48;           // last-resort close so fake money isn't stuck forever
 const STALE_HOLD_H = 6;          // if a meme trade is still red or flat after 6 h, free the capital
 const NO_PRICE_MIN = 30;         // write off a trade if DexScreener has no price for this many minutes (was 48 h)
@@ -220,14 +218,6 @@ const STRATS = {
       return r;
     },
   },
-  recoup: {
-    name: 'Recoup and run',
-    rule: 'Turned off 21 Nov: it lost most of its balance, so it no longer buys. Its history stays here for comparison. It bought the same coins as Fresh launches, sold half at +100% to get the stake back, then the rest at +200%.',
-    off: true, offNote: 'Turned off 21 Nov',
-    exit: 'recoup',
-    pick(p, ageH) { return STRATS.fresh.pick(p, ageH); },
-    extra(info) { return STRATS.fresh.extra(info); },
-  },
   trending: {
     name: 'Trending coins',
     rule: 'US$100 per trade. Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h.',
@@ -262,6 +252,17 @@ function blank() {
   for (const k of Object.keys(STRATS)) s.strategies[k] = { cash: START_BALANCE, open: [], closed: [] };
   return s;
 }
+// Recoup and run was removed. If an old paper file still has it, archive that block and drop it so load/summary/UI don't crash or show it.
+function retireRemovedStrategies(s, archive) {
+  if (!s || !s.strategies || !s.strategies.recoup) return null;
+  const retired = { recoup: s.strategies.recoup };
+  delete s.strategies.recoup;
+  if (Array.isArray(s.skipped)) s.skipped = s.skipped.filter(x => x && x.strat !== 'recoup');
+  if (archive) {
+    try { fs.writeFileSync(FILE + '.recoup-removed-' + Date.now(), JSON.stringify({ removedAt: Date.now(), strategies: retired })); } catch (e) {}
+  }
+  return retired;
+}
 // Read the saved file. If it exists but can't be read (half-written, disk error), keep a copy of it and fall back to the
 // hourly backup, so one bad read can never wipe the history. With keepOnError, return null instead (the caller keeps what it has).
 function readSaved(f) { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (!s || !s.strategies) throw new Error('no strategies in ' + f); return s; }
@@ -280,6 +281,7 @@ function load(keepOnError) {
   }
   // upgrades to saved data; a failure here must never wipe the saved trades
   try {
+    retireRemovedStrategies(s, true);
     for (const k of Object.keys(STRATS)) if (!s.strategies[k]) s.strategies[k] = { cash: START_BALANCE, open: [], closed: [], startedAt: Date.now() };
     // first load after the 21 Nov update: start cooldowns from stop-outs in the last 24 h
     for (const st of Object.values(s.strategies)) if (!st.cooldown) {
@@ -537,7 +539,7 @@ async function scan() {
 // candle fetch per open trade every 15 minutes; skipped while the provider is backing off or the budget is used up.
 async function checkOpenCharts(now = Date.now()) {
   if (Date.now() < gtBackoffUntil) return;
-  const open = Object.entries(S.strategies).filter(([k]) => !(STRATS[k] && STRATS[k].kind === 'lev')).flatMap(([k, st]) => st.open.filter(t => t.pair && !t.recouped).map(t => [k, t]));
+  const open = Object.entries(S.strategies).filter(([k]) => !(STRATS[k] && STRATS[k].kind === 'lev')).flatMap(([k, st]) => st.open.filter(t => t.pair).map(t => [k, t]));
   for (const [k, t] of open) {
     if (!S.strategies[k].open.includes(t)) continue; // already closed this scan
     if (t.chartCheckedAt && now - t.chartCheckedAt < CHART_EXIT_EVERY_MS) continue;
@@ -571,23 +573,9 @@ async function checkPrices() {
       const price = +p.priceUsd, liq = p.liquidity?.usd || 0;
       t.lastPrice = price; t.lastLiq = liq; t.lastAt = now;
       const ch = price / t.entryPrice - 1;
-      const stopHit = t.recouped ? null : updateStop(t, price);
+      const stopHit = updateStop(t, price);
       const chartHit = momentumExit(t, p, now);
-      let si = null; // after a recoup, the runner has its own rule below
-      if (STRATS[k] && STRATS[k].exit === 'recoup') {
-        if (!t.recouped && ch >= RECOUP_AT) {
-          // sell half to get the stake back, let the other half run
-          const half = t.qty / 2, proceeds = half * price * (1 - COST);
-          st.cash += proceeds; t.qty -= half; t.partialProceeds = (t.partialProceeds || 0) + proceeds;
-          t.recouped = true; t.recoupedAt = now; t.recoupPrice = price;
-        } else if (t.recouped && ch >= RUNNER_TP) closeTrade(st, t, price, 'Rest sold at +200%');
-        else if (t.recouped && ch <= 0) closeTrade(st, t, price, 'Rest sold at buy price');
-        else if (!t.recouped && stopHit) closeTrade(st, t, price, stopHit);
-        else if (t.entry && t.entry.liq > 0 && liq < t.entry.liq * 0.2) closeTrade(st, t, price, 'Liquidity pulled');
-        else if (chartHit) closeTrade(st, t, price, chartHit);
-        else if (now - t.openedAt > MAX_HOLD_H * 3600e3) closeTrade(st, t, price, 'Time limit (48 h)');
-        continue;
-      }
+      let si = null;
       if (ch >= TAKE_PROFIT) closeTrade(st, t, price, 'Take profit');
       else if (stopHit) closeTrade(st, t, price, stopHit);
       else if (t.copy && (si = copy.soldInfo(t)) && si.majority) closeTrade(st, t, price, 'Copied wallets sold (' + si.sold + ' of ' + si.of + ')');
@@ -624,7 +612,6 @@ function summary() {
       best: st.closed.reduce((b, t) => (!b || t.pnlPct > b.pnlPct ? t : b), null),
       worst: st.closed.reduce((b, t) => (!b || t.pnlPct < b.pnlPct ? t : b), null),
       open: st.open.map(t => ({ ...t, value: t.qty * (t.lastPrice || t.entryPrice) * (1 - COST), pnlPct: ((t.lastPrice || t.entryPrice) / t.entryPrice - 1) * 100 })),
-      recouped: st.closed.filter(t => t.recouped).length + st.open.filter(t => t.recouped).length,
       closed: st.closed.slice(0, 100),
     };
     if (STRATS[k] && STRATS[k].kind === 'copy') out[k].copy = copy.info();
@@ -644,7 +631,7 @@ module.exports = function mountPaper(app) {
   app.get('/api/paper', (req, res) => {
     syncFromDisk();
     res.json({ ok: true, started: S.started, safety: SAFETY, skipped: (S.skipped || []).slice(0, 50), skippedCount: S.skippedCount || 0, lastScan: lastScan || S.lastScan || null, lastPrice: lastPrice || S.lastPrice || null, error: lastError,
-      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, recoupPct: RECOUP_AT * 100, runnerPct: RUNNER_TP * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
+      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
       strategies: summary() });
   });
   // Reset wipes the fake trades only. A copy of the old file is kept, and the copy-wallets research (scored and watched
@@ -670,6 +657,7 @@ module.exports._closeTrade = closeTrade; // used by tests
 module.exports._onCooldown = onCooldown; // used by tests
 module.exports._pruneCooldowns = pruneCooldowns; // used by tests
 module.exports._STRATS = STRATS; // used by tests
+module.exports._retireRemovedStrategies = retireRemovedStrategies; // used by tests
 module.exports._copy = copy; // used by tests
 module.exports._state = () => S; // used by tests
 module.exports._manual = manual; // used by tests
