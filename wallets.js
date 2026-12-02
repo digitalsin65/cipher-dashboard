@@ -1,5 +1,5 @@
 // Copy smart wallets: find Solana wallets with a good recent trading record, watch their swaps,
-// and signal when two or more of them buy the same meme coin. Read-only, no keys, no real trades.
+// and copy a qualifying buy by any watched wallet. Read-only, no keys, no real trades.
 //
 // Data (all free, no key):
 //  - Solana JSON-RPC (default api.mainnet-beta.solana.com; set SOLANA_RPC_URL to use your own RPC, e.g. a Helius URL)
@@ -26,6 +26,10 @@ const W = {
   minWallets: 1,            // a buy by any one watched wallet is a signal (dust under minBuySol is ignored)
   strongWinRate: 65, strongTrades: 20, // kept for isStrong(); no longer required to fire a signal
   minBuySol: 0.2,           // ignore dust buys
+  activeMs: 24 * 3600e3,    // a wallet needs a successful swap in this window to join the watchlist
+  idleMs: 48 * 3600e3,      // drop a watched wallet with no successful swap (or tx, if no swap time is stored) for this long
+  scoreBurst: 90,           // RPC calls per tick spent on scoring while the queue is long or the watchlist is short
+  scoreIdle: 40,            // ...once the watchlist is healthy and the queue is small
   rpcGapMs: 1100,           // per method: the public RPC allows about 10 calls per method per 10 s (x-ratelimit-method-limit)
 };
 const SOL = 'So11111111111111111111111111111111111111112';
@@ -72,7 +76,15 @@ function scoreSwaps(swaps) {
   }
   return { trades, wins, winRate: trades ? wins / trades * 100 : 0, pnlSol: +pnlSol.toFixed(3), swaps: swaps.length, tokens: Object.keys(pos).length, buys, unboughtSells };
 }
-function qualifies(sc) { return !sc.bot && !sc.fresh && sc.txPerDay <= W.maxTxPerDay && sc.trades >= W.minTrades && sc.winRate >= W.minWinRate && sc.pnlSol > 0; }
+function lastActivity(sc) { return (sc && (sc.lastSwapAt || sc.lastActiveAt)) || 0; }
+function isRecentlyActive(sc, now = Date.now()) { return !!(sc && sc.lastSwapAt) && now - sc.lastSwapAt <= W.activeMs; }
+function isIdle(sc, now = Date.now()) { const t = lastActivity(sc); return !!t && now - t > W.idleMs; }
+function qualifies(sc, now = Date.now()) { return !sc.bot && !sc.fresh && sc.txPerDay <= W.maxTxPerDay && sc.trades >= W.minTrades && sc.winRate >= W.minWinRate && sc.pnlSol > 0 && isRecentlyActive(sc, now); }
+function preferNewCandidates(queue, incoming) {
+  const seen = new Set(), out = [];
+  for (const w of (incoming || []).concat(queue || [])) if (w && !seen.has(w)) { seen.add(w); out.push(w); }
+  return out;
+}
 // Recompute the cheap "fresh throwaway" check from stored history, so a threshold change can un-skip a wallet without another RPC call.
 function isFreshScore(sc) {
   if (!sc || sc.bot) return false;
@@ -82,9 +94,17 @@ function isFreshScore(sc) {
 // Re-apply today's rules to already-scored wallets, so relaxing the criteria takes effect without waiting 3 days to re-score.
 // Fresh rejects that would now pass the history check are queued for a full swap read; others that now qualify are watched immediately.
 function reconsiderWatchlist(C) {
-  if (!C || !C.scored) return { promoted: 0, queued: 0 };
-  C.watch = C.watch || {}; C.queue = C.queue || [];
-  let promoted = 0, queued = 0;
+  if (!C || !C.scored) return { promoted: 0, queued: 0, dropped: 0 };
+  C.watch = C.watch || {}; C.queue = C.queue || []; C.dropped = C.dropped || [];
+  const now = Date.now();
+  let promoted = 0, queued = 0, dropped = 0;
+  for (const sc of Object.values(C.watch)) {
+    const why = dropReason(sc, now);
+    if (!why) continue;
+    delete C.watch[sc.wallet];
+    C.dropped.unshift({ ...sc, dropReason: why, droppedAt: now }); C.dropped.length = Math.min(C.dropped.length, 50);
+    dropped++;
+  }
   for (const sc of Object.values(C.scored)) {
     if (!sc || !sc.wallet || C.watch[sc.wallet]) continue;
     if ((sc.fresh || sc.reason === 'fresh') && !sc.bot && !isFreshScore(sc) && !(sc.trades > 0)) {
@@ -98,11 +118,11 @@ function reconsiderWatchlist(C) {
     sc.reason = rejectReason(sc);
     if (qualifies(sc)) { C.watch[sc.wallet] = sc; promoted++; }
   }
-  return { promoted, queued };
+  return { promoted, queued, dropped };
 }
 // Why a scored wallet didn't make the watchlist (null if it qualifies). Checked in this order.
-const REASONS = { bot: 'bot or very busy (over ' + W.maxTxPerDay + ' tx a day)', fresh: 'new wallet (under ' + W.minHistoryTx + ' tx or under ' + W.minAgeDays + ' days old)', insider: 'only sells coins it never bought (developer or insider)', fewTrades: 'too few closed trades (under ' + W.minTrades + ')', losing: 'losing money', lowWin: 'win rate under ' + W.minWinRate + '%' };
-function rejectReason(sc) {
+const REASONS = { bot: 'bot or very busy (over ' + W.maxTxPerDay + ' tx a day)', fresh: 'new wallet (under ' + W.minHistoryTx + ' tx or under ' + W.minAgeDays + ' days old)', insider: 'only sells coins it never bought (developer or insider)', fewTrades: 'too few closed trades (under ' + W.minTrades + ')', losing: 'losing money', lowWin: 'win rate under ' + W.minWinRate + '%', inactive: 'no successful swap in the last 24 h' };
+function rejectReason(sc, now = Date.now()) {
   if (!sc) return 'fewTrades';
   if (sc.bot || sc.txPerDay > W.maxTxPerDay) return 'bot';
   if (sc.fresh) return 'fresh';
@@ -110,12 +130,14 @@ function rejectReason(sc) {
   if (sc.trades < W.minTrades) return 'fewTrades';
   if (sc.pnlSol <= 0) return 'losing';
   if (sc.winRate < W.minWinRate) return 'lowWin';
+  if (!isRecentlyActive(sc, now)) return 'inactive';
   return null;
 }
 // Why a watched wallet was dropped on a re-check (null if it stays).
-function dropReason(sc) {
+function dropReason(sc, now = Date.now()) {
   if (!sc) return 'no data';
   if (sc.bot || sc.txPerDay > W.maxTxPerDay) return REASONS.bot;
+  if (isIdle(sc, now)) return 'no successful swap in the last 48 h';
   if (sc.pnlSol <= 0) return 'now losing money';
   if (sc.winRate < W.dropWinRate) return 'win rate fell under ' + W.dropWinRate + '%';
   if (sc.trades < Math.floor(W.minTrades / 2)) return 'too few closed trades (under ' + Math.floor(W.minTrades / 2) + ')';
@@ -167,15 +189,17 @@ function createRpc(url) {
 // Read and score one wallet from its recent history.
 async function scoreWallet(rpc, wallet, solUsd) {
   const h = historyCheck(await rpc.call('getSignaturesForAddress', [wallet, { limit: 1000 }])), ok = h.ok;
-  const out = { wallet, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, scoredAt: Date.now() };
+  const lastActiveAt = ok[0] ? ok[0].blockTime * 1000 : 0;
+  const out = { wallet, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, lastActiveAt, lastSwapAt: 0, scoredAt: Date.now() };
   if (h.bot || h.fresh) { const r = { ...out, trades: 0, wins: 0, winRate: 0, pnlSol: 0, bot: h.bot, fresh: h.fresh }; return { ...r, reason: rejectReason(r) }; }
   const swaps = [];
   for (const s of ok.slice(0, W.scoreTxs)) {
     try { const tx = await rpc.call('getTransaction', [s.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]); const sw = parseSwap(tx, wallet, solUsd); if (sw) swaps.push(sw); } catch (e) { if (/rate limited/.test(e.message)) throw e; }
   }
   const sc = scoreSwaps(swaps);
+  const lastSwapAt = swaps.length ? Math.max(...swaps.map(x => x.time)) : 0;
   const days = swaps.length > 1 ? (Math.max(...swaps.map(x => x.time)) - Math.min(...swaps.map(x => x.time))) / 86400e3 : 0;
-  const res = { ...out, ...sc, days: +days.toFixed(1), lastSig: ok[0]?.signature || null };
+  const res = { ...out, ...sc, lastSwapAt, days: +days.toFixed(1), lastSig: ok[0]?.signature || null };
   return { ...res, reason: rejectReason(res) };
 }
 
@@ -246,9 +270,16 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
     for (const p of pumps) {
       try { const d = await gtGet('https://api.geckoterminal.com/api/v2/networks/solana/pools/' + p.pool + '/trades?trade_volume_in_usd_greater_than=100'); lists.push(candidatesFromTrades(d.data)); } catch (e) { if (/rate limit/i.test(e.message)) break; }
     }
-    const recent = w => C.scored[w] && Date.now() - C.scored[w].scoredAt < 3 * 86400e3;
-    const queue = interleave(lists).filter(w => !C.watch[w] && !recent(w) && !C.queue.includes(w)).slice(0, W.candidatesPerRefresh);
-    C.queue.push(...queue);
+    const recent = w => {
+      const sc = C.scored[w];
+      if (!sc) return false;
+      // idle or inactive wallets can be re-scored when they show up in a new pump (they are trading again)
+      if (sc.reason === 'inactive' || isIdle(sc)) return Date.now() - sc.scoredAt < 2 * 3600e3;
+      return Date.now() - sc.scoredAt < 3 * 86400e3;
+    };
+    const incoming = interleave(lists).filter(w => !C.watch[w] && !recent(w)).slice(0, W.candidatesPerRefresh);
+    C.queue = preferNewCandidates(C.queue, incoming);
+    const queue = incoming;
     C.lastDiscover = Date.now(); C.lastDiscoverInfo = { at: Date.now(), pumps: pumps.map(p => p.symbol), candidates: queue.length };
   }
   // read new swaps of watched wallets (newest signatures since the last one we saw)
@@ -260,6 +291,8 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
       const opts = { limit: 25 }; if (C.lastSig[w]) opts.until = C.lastSig[w];
       let sigs; try { sigs = await rpc.call('getSignaturesForAddress', [w, opts]); } catch (e) { if (/rate limited/.test(e.message)) throw e; continue; }
       if (!sigs.length) continue;
+      const newestOk = sigs.find(s => !s.err && s.blockTime);
+      if (newestOk && C.watch[w]) C.watch[w].lastActiveAt = Math.max(C.watch[w].lastActiveAt || 0, newestOk.blockTime * 1000);
       const first = !C.lastSig[w];
       C.lastSig[w] = sigs[0].signature;
       if (first) continue; // first look: just remember where we are
@@ -269,6 +302,7 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
           const sw = parseSwap(tx, w, solUsd || 150);
           if (!sw) continue;
           const rec = { wallet: w, mint: sw.mint, time: sw.time, sol: +sw.sol.toFixed(4), tokenAmt: sw.tokenAmt, sig: sw.sig };
+          if (C.watch[w]) C.watch[w].lastSwapAt = Math.max(C.watch[w].lastSwapAt || 0, sw.time);
           (sw.side === 'buy' ? C.buys : C.sells).unshift(rec);
         } catch (e) { if (/rate limited/.test(e.message)) throw e; }
       }
@@ -295,12 +329,12 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
         budget--;
         const h = historyCheck(sigs, now);
         if (h.bot || (h.fresh && !C.watch[w])) {
-          const res = { wallet: w, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, bot: h.bot, fresh: h.fresh, trades: 0, wins: 0, winRate: 0, pnlSol: 0, scoredAt: now };
+          const res = { wallet: w, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, lastActiveAt: h.ok[0] ? h.ok[0].blockTime * 1000 : 0, lastSwapAt: 0, bot: h.bot, fresh: h.fresh, trades: 0, wins: 0, winRate: 0, pnlSol: 0, scoredAt: now };
           res.reason = rejectReason(res); C.scored[w] = res;
           if (C.watch[w]) dropWallet(C, res, REASONS.bot);
           continue;
         }
-        C.job = { wallet: w, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, sigs: h.ok.slice(0, rpcUrl ? W.scoreTxsCustom : W.scoreTxs).map(s => s.signature), i: 0, swaps: [] };
+        C.job = { wallet: w, txPerDay: h.txPerDay, ageDays: h.ageDays, historyTx: h.historyTx, lastActiveAt: h.ok[0] ? h.ok[0].blockTime * 1000 : 0, sigs: h.ok.slice(0, rpcUrl ? W.scoreTxsCustom : W.scoreTxs).map(s => s.signature), i: 0, swaps: [] };
       }
       const J = C.job;
       while (budget > 0 && J.i < J.sigs.length) {
@@ -311,7 +345,8 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
       }
       if (J.i >= J.sigs.length) {
         const sc = scoreSwaps(J.swaps), times = J.swaps.map(x => x.time);
-        const res = { wallet: J.wallet, txPerDay: J.txPerDay, ageDays: J.ageDays, historyTx: J.historyTx, ...sc, days: times.length > 1 ? +((Math.max(...times) - Math.min(...times)) / 86400e3).toFixed(1) : 0, scoredAt: Date.now() };
+        const lastSwapAt = times.length ? Math.max(...times) : 0;
+        const res = { wallet: J.wallet, txPerDay: J.txPerDay, ageDays: J.ageDays, historyTx: J.historyTx, lastActiveAt: J.lastActiveAt || lastSwapAt, lastSwapAt, ...sc, days: times.length > 1 ? +((Math.max(...times) - Math.min(...times)) / 86400e3).toFixed(1) : 0, scoredAt: Date.now() };
         res.reason = rejectReason(res);
         C.scored[J.wallet] = res;
         if (C.watch[J.wallet]) { const why = dropReason(res); if (why) dropWallet(C, res, why); else C.watch[J.wallet] = res; }
@@ -340,10 +375,13 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
       if (getS() !== S0) return;
       await poll(C, S0);
       if (getS() !== S0) return;
-      // scoring gets more of the call budget while the watchlist is still being built, and stops for the day at the daily cap
+      reconsiderWatchlist(C); // drop wallets whose latest signatures (already fetched in poll) show 48 h of idle time
+      if (getS() !== S0) return;
+      // scoring gets more of the call budget while the queue is long or the watchlist is still being built, and stops for the day at the daily cap
       callBudget(C).calls += rpc.calls - calls0;
       const left = W.dailyCalls - callBudget(C).calls, c1 = rpc.calls;
-      if (left > 0) await scoreSome(C, S0, Math.min(left, Object.keys(C.watch).length < W.minWatch ? 45 : 20));
+      const burst = Object.keys(C.watch).length < W.minWatch || (C.queue || []).length + (C.job ? 1 : 0) > 10;
+      if (left > 0) await scoreSome(C, S0, Math.min(left, burst ? W.scoreBurst : W.scoreIdle));
       callBudget(C).calls += rpc.calls - c1;
       for (const k of Object.keys(C.scored)) if (Date.now() - C.scored[k].scoredAt > 7 * 86400e3) delete C.scored[k];
       C.rpcCalls = rpc.calls; C.solUsd = solUsd;
@@ -376,4 +414,4 @@ function createCopy({ getS, save, isLeader, syncFromDisk, gtGet, rpcUrl }) {
   return { tick, signals, soldInfo, info, get solUsd() { return solUsd; } };
 }
 
-module.exports = { W, SOL, REASONS, parseSwap, scoreSwaps, qualifies, rejectReason, dropReason, historyCheck, isFreshScore, reconsiderWatchlist, interleave, isStrong, findSignals, candidatesFromTrades, majoritySold, shouldDrop, createRpc, scoreWallet, createCopy };
+module.exports = { W, SOL, REASONS, parseSwap, scoreSwaps, lastActivity, isRecentlyActive, isIdle, qualifies, preferNewCandidates, rejectReason, dropReason, historyCheck, isFreshScore, reconsiderWatchlist, interleave, isStrong, findSignals, candidatesFromTrades, majoritySold, shouldDrop, createRpc, scoreWallet, createCopy };

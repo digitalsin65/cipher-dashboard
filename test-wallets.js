@@ -37,14 +37,21 @@ let sc = C.scoreSwaps([
 ]);
 assert.strictEqual(sc.trades, 3); assert.strictEqual(sc.wins, 2); near(sc.winRate, 200 / 3, 'win rate'); near(sc.pnlSol, 0.9, 'realised SOL');
 // qualifies / drop rules
-assert.ok(C.qualifies({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3 }));
-assert.ok(C.qualifies({ txPerDay: 40, trades: 10, winRate: 50, pnlSol: 0.2 }), 'new floor: 10 trades at 50% still qualifies');
-assert.ok(!C.qualifies({ txPerDay: 40, trades: 9, winRate: 60, pnlSol: 3 }), 'too few trades');
-assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 49, pnlSol: 3 }), 'win rate too low');
-assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 70, pnlSol: -1 }), 'losing money');
-assert.ok(!C.qualifies({ txPerDay: 500, trades: 25, winRate: 70, pnlSol: 3 }), 'bot');
+const hourAgo = Date.now() - 3600e3, day3 = Date.now() - 3 * 86400e3;
+assert.ok(C.qualifies({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: hourAgo }));
+assert.ok(C.qualifies({ txPerDay: 40, trades: 10, winRate: 50, pnlSol: 0.2, lastSwapAt: hourAgo }), 'new floor: 10 trades at 50% still qualifies');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3 }), 'no recent swap: not promoted');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: day3 }), 'last swap older than 24 h: not promoted');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 9, winRate: 60, pnlSol: 3, lastSwapAt: hourAgo }), 'too few trades');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 49, pnlSol: 3, lastSwapAt: hourAgo }), 'win rate too low');
+assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 70, pnlSol: -1, lastSwapAt: hourAgo }), 'losing money');
+assert.ok(!C.qualifies({ txPerDay: 500, trades: 25, winRate: 70, pnlSol: 3, lastSwapAt: hourAgo }), 'bot');
 assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 39, pnlSol: 3 }) && C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: -0.1 }));
 assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 42, pnlSol: 1 }), 'slipping a bit (42%) is kept');
+assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: hourAgo }), 'active wallet is kept');
+assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: day3 }), 'idle 48 h: dropped');
+assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastActiveAt: day3 }), 'idle 48 h from last successful tx: dropped');
+assert.deepStrictEqual(C.preferNewCandidates(['old1', 'old2'], ['new1', 'old2']), ['new1', 'old2', 'old1'], 'latest discovery is scored first, duplicates once');
 
 // ---- signals ----
 const now = 1_800_000_000_000, min = 60e3;
@@ -87,8 +94,11 @@ h = C.historyCheck(sigList(400, 8), NOWS * 1000); assert.ok(!h.fresh && !h.bot, 
 h = C.historyCheck(sigList(1000, 30), NOWS * 1000); assert.ok(!h.fresh && !h.bot, '1000 tx over 30 days: fine');
 
 // ---- rejection reasons (in order) and drop reasons ----
-const base = { txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3 };
+const base = { txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: Date.now() - 3600e3 };
 assert.strictEqual(C.rejectReason(base), null);
+assert.strictEqual(C.rejectReason({ ...base, lastSwapAt: 0 }), 'inactive');
+assert.strictEqual(C.rejectReason({ ...base, lastSwapAt: Date.now() - 3 * 86400e3 }), 'inactive');
+assert.ok(C.REASONS.inactive);
 assert.strictEqual(C.rejectReason({ ...base, bot: true }), 'bot');
 assert.strictEqual(C.rejectReason({ ...base, txPerDay: 400 }), 'bot');
 assert.strictEqual(C.rejectReason({ ...base, fresh: true, trades: 0 }), 'fresh');
@@ -104,18 +114,24 @@ assert.strictEqual(C.dropReason(base), null);
 assert.match(C.dropReason({ ...base, pnlSol: -0.1 }), /losing/);
 assert.match(C.dropReason({ ...base, winRate: 39 }), /win rate/);
 assert.match(C.dropReason({ ...base, bot: true }), /bot/);
+assert.match(C.dropReason({ ...base, lastSwapAt: Date.now() - 3 * 86400e3 }), /48 h/);
+assert.strictEqual(C.dropReason({ ...base, lastSwapAt: Date.now() - 3600e3 }), null, 'swapped an hour ago: kept');
 // scoreSwaps counts sells of coins never bought in the window
 sc = C.scoreSwaps([sw('Z', 'sell', 10, 1, 1), sw('Z', 'sell', 10, 1, 2), sw('Y', 'buy', 5, 1, 3)]);
 assert.strictEqual(sc.unboughtSells, 2); assert.strictEqual(sc.buys, 1);
 
 // ---- reconsider already-scored wallets after the criteria were relaxed ----
-const almost = { wallet: 'ALMOST', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 52, pnlSol: 1.2, scoredAt: 1, reason: 'fewTrades' };
-const tight = { wallet: 'TIGHT', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 49, pnlSol: 1.2, scoredAt: 1, reason: 'fewTrades' };
+const almost = { wallet: 'ALMOST', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 52, pnlSol: 1.2, lastSwapAt: Date.now() - 3600e3, scoredAt: 1, reason: 'fewTrades' };
+const tight = { wallet: 'TIGHT', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 49, pnlSol: 1.2, lastSwapAt: Date.now() - 3600e3, scoredAt: 1, reason: 'fewTrades' };
+const stale = { wallet: 'STALE', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 60, pnlSol: 4, lastSwapAt: Date.now() - 3 * 86400e3, scoredAt: 1, reason: 'inactive' };
 const wasFresh = { wallet: 'OLDFRESH', txPerDay: 15, ageDays: 2.5, historyTx: 35, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
 const stillFresh = { wallet: 'STILLFRESH', txPerDay: 20, ageDays: 0.4, historyTx: 12, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
-const st = { scored: { ALMOST: almost, TIGHT: tight, OLDFRESH: wasFresh, STILLFRESH: stillFresh }, watch: {}, queue: [] };
+const st = { scored: { ALMOST: almost, TIGHT: tight, STALE: stale, OLDFRESH: wasFresh, STILLFRESH: stillFresh }, watch: { STALE: stale }, queue: [], dropped: [] };
 const rec = C.reconsiderWatchlist(st);
 assert.strictEqual(rec.promoted, 1, '12 trades at 52% now watched');
+assert.strictEqual(rec.dropped, 1, 'idle 48 h wallet dropped from the watchlist');
+assert.ok(!st.watch.STALE && st.dropped[0].wallet === 'STALE');
+assert.match(st.dropped[0].dropReason, /48 h/);
 assert.ok(st.watch.ALMOST && !st.watch.TIGHT, '49% still rejected');
 assert.strictEqual(st.queue[0], 'OLDFRESH', 'former fresh wallet now old enough is queued for a full score');
 assert.ok(!st.queue.includes('STILLFRESH') && st.scored.STILLFRESH.fresh && st.scored.STILLFRESH.reason === 'fresh', 'still-fresh wallet stays rejected');
