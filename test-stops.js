@@ -227,4 +227,29 @@ pt._updateStop(t, 1.08, t0);
 pt._closeTrade(stGap, t, 0.80, 'Stopped through break-even');
 assert.ok(stGap.closed[0].pnl < 0 && pt._onCooldown(stGap, 'TOKEN1', 'DCTY'), 'gap through BE at a loss: cooldown');
 
+// 13. Trending and Chart: US$50 each, and they never double up on a coin
+assert.strictEqual(pt._STRATS.trending.positionUsd, 50);
+assert.strictEqual(pt._STRATS.chart.positionUsd, 50);
+assert.strictEqual(pt._STRATS.fresh.positionUsd, 50);
+assert.match(pt._STRATS.trending.rule, /US\$50 per trade/); assert.match(pt._STRATS.chart.rule, /US\$50 per trade/);
+const mkS = () => ({ trending: { open: [], closed: [] }, chart: { open: [], closed: [] }, fresh: { open: [], closed: [] } });
+let SS = mkS();
+const nowB = Date.now();
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENX', 'XCOIN', nowB), false, 'nothing held: free');
+SS.trending.open.push({ token: 'TOKENX', symbol: 'XCOIN' });
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENX', 'XCOIN', nowB), true, 'Trending holds it: Chart blocked');
+assert.strictEqual(pt._sharedBlocked(SS, 'trending', 'TOKENX', 'XCOIN', nowB), false, 'a strategy is not blocked by its own holding');
+SS.chart.open.push({ token: 'TOKENY', symbol: 'YCOIN' });
+assert.strictEqual(pt._sharedBlocked(SS, 'trending', 'TOKENY', 'YCOIN', nowB), true, 'Chart holds it: Trending blocked');
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'OTHER', 'XCOIN ', nowB), true, 'same ticker, other address: blocked');
+SS = mkS();
+SS.trending.closed.push({ token: 'TOKENZ', symbol: 'ZCOIN', exitAt: nowB - 23 * 3600e3, pnl: 5 });
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENZ', 'ZCOIN', nowB), true, 'Trending closed it 23 h ago (even at a profit): Chart blocked');
+SS.trending.closed[0].exitAt = nowB - 25 * 3600e3;
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENZ', 'ZCOIN', nowB), false, 'closed 25 h ago: free again');
+SS.fresh.open.push({ token: 'TOKENF', symbol: 'FCOIN' });
+assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENF', 'FCOIN', nowB), false, 'Fresh is independent');
+assert.strictEqual(pt._sharedBlocked(SS, 'fresh', 'TOKENZ', 'ZCOIN', nowB), false, 'Fresh is not affected by the Trending pair');
+assert.strictEqual(pt._sharedBlocked(SS, 'copy', 'TOKENZ', 'ZCOIN', nowB), false, 'Copy is not affected');
+
 console.log('stops, chart exits and cooldowns: all tests passed');

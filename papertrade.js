@@ -222,7 +222,8 @@ const STRATS = {
   },
   trending: {
     name: 'Trending coins',
-    rule: 'US$100 per trade. Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even.',
+    positionUsd: 50,
+    rule: 'US$50 per trade (was US$100 until 3 Dec). Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even. It skips coins Trending + chart signals holds or traded in the last 24 h.',
     pick(p, ageH) {
       const liq = p.liquidity?.usd || 0, t1 = p.txns?.h1 || {};
       const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0, ch24 = p.priceChange?.h24 ?? 0;
@@ -232,7 +233,8 @@ const STRATS = {
   },
   chart: {
     name: 'Trending + chart signals',
-    rule: 'Added 19 Nov, US$100 per trade: same coins as Trending coins, but only buys when the 5 min and 15 min charts both agree. 5 min chart: RSI(14) between 50 and 70 and rising, MACD(12,26,9) above its signal line, and volume over the last 3 candles at least 1.2x the 20 before. 15 min chart: RSI between 50 and 70, MACD above its signal line and the gap widening. Sells like Trending coins.',
+    positionUsd: 50,
+    rule: 'Added 19 Nov, US$50 per trade (was US$100 until 3 Dec): same coins as Trending coins, but only buys when the 5 min and 15 min charts both agree. 5 min chart: RSI(14) between 50 and 70 and rising, MACD(12,26,9) above its signal line, and volume over the last 3 candles at least 1.2x the 20 before. 15 min chart: RSI between 50 and 70, MACD above its signal line and the gap widening. Sells like Trending coins. It never opens a coin that Trending coins holds or has traded in the last 24 h (and Trending skips coins Chart holds or traded in the last 24 h), so the two don\'t double up on the same coin.',
     chart: true,
     pick(p, ageH) { return STRATS.trending.pick(p, ageH); },
   },
@@ -245,7 +247,7 @@ const STRATS = {
   lev: {
     name: 'Leverage 5x (top 50)',
     kind: 'lev',
-    rule: 'Added 21 Nov. Paper only: 5x leverage magnifies losses as well as gains, and a 20% move against a trade wipes out its margin. Trades the 50 largest coins by market cap (no stablecoins, wrapped or staked copies, or meme coins) on Binance prices. Every 15 min it checks the 1 h and 4 h charts. Long when both show price above its 50-candle average, MACD above signal and RSI 50 to 70; short when both show price below the average, MACD below signal and RSI 30 to 50. The last 1 h volume must beat its 20-candle average, and altcoins aren\'t bought against BTC\'s 4 h trend. Strongest trends first, at most 4 positions, US$200 margin each (US$1,000 position). Stop 4% against (-20% of margin), take profit +8% (+40%). Once 4% up, the stop moves to break-even and then trails 3% behind the best price. It also exits if the 1 h signal flips. Liquidated at 18% against (whole margin lost). 0.05% fee each side; funding is an estimate (0.01% every 8 h, longs pay, shorts receive). 12 h pause on a coin after a losing trade.',
+    rule: 'Added 21 Nov. Paper only: 5x leverage magnifies losses as well as gains, and a 20% move against a trade wipes out its margin. Trades the 50 largest coins by market cap (no stablecoins, wrapped or staked copies, or meme coins) on Binance prices. Every 15 min it checks the 1 h and 4 h charts. Long when both show price above its 50-candle average, MACD above signal and RSI 50 to 70, but since 3 Dec an altcoin long also needs BTC\'s 4 h trend to be clearly up (longs lost 14 of 15 trades; shorts were profitable); short when both show price below the average, MACD below signal and RSI 30 to 50. The last 1 h volume must beat its 20-candle average, and altcoins aren\'t bought against BTC\'s 4 h trend. Strongest trends first, at most 4 positions, US$200 margin each (US$1,000 position). Stop 4% against (-20% of margin), take profit +8% (+40%). Once 4% up, the stop moves to break-even and then trails 3% behind the best price. It also exits if the 1 h signal flips, but only when the 4 h chart agrees with the flip or the trade is already 2% against (the 4% stop still applies). Liquidated at 18% against (whole margin lost). 0.05% fee each side; funding is an estimate (0.01% every 8 h, longs pay, shorts receive). 12 h pause on a coin after a losing trade.',
   },
 };
 
@@ -445,6 +447,22 @@ function onCooldown(st, token, symbol, now = Date.now()) {
   const c = st.cooldown || {};
   return (c[token] || 0) > now || (symbol ? (c[symKey(symbol)] || 0) > now : false);
 }
+// Trending and Trending + chart pick the same coins, so they must not double up: a coin one of them holds, or closed in the last 24 h
+// (any result, matched by address or ticker), is off limits to the other. Fresh and Copy are independent.
+const SHARED_GROUP = ['trending', 'chart'];
+function sharedBlocked(strategies, key, token, symbol, now = Date.now()) {
+  if (!SHARED_GROUP.includes(key)) return false;
+  const sk = symbol ? symKey(symbol) : null;
+  const same = t => t.token === token || (sk && t.symbol && symKey(t.symbol) === sk);
+  for (const other of SHARED_GROUP) {
+    if (other === key) continue;
+    const o = strategies && strategies[other];
+    if (!o) continue;
+    if ((o.open || []).some(same)) return true;
+    if ((o.closed || []).some(t => same(t) && t.exitAt && now - t.exitAt < COOLDOWN_H * 3600e3)) return true;
+  }
+  return false;
+}
 function pruneCooldowns(st, now = Date.now()) {
   if (!st.cooldown) return;
   for (const [k, v] of Object.entries(st.cooldown)) if (!(v > now)) delete st.cooldown[k];
@@ -508,6 +526,7 @@ async function scan() {
         if (st.open.length >= MAX_OPEN || st.cash < pos) break;
         if (held.has(p.baseToken.address)) continue;
         if (onCooldown(st, p.baseToken.address, p.baseToken.symbol, now)) continue; // stopped out in the last 24 h; not listed in Failed checks
+        if (sharedBlocked(S.strategies, key, p.baseToken.address, p.baseToken.symbol, now)) continue; // Trending / Chart already hold or just traded this coin
         const soc = socialsCheck(p);
         let safe = soc.ok ? await safetyCheck(p.baseToken.address) : { ok: false, reasons: soc.reasons, info: null };
         if (S !== S0) break strats; // another copy reset the data while we waited; drop this scan
@@ -656,7 +675,7 @@ module.exports = function mountPaper(app) {
   app.get('/api/paper', (req, res) => {
     syncFromDisk();
     res.json({ ok: true, started: S.started, safety: SAFETY, skipped: (S.skipped || []).slice(0, 50), skippedCount: S.skippedCount || 0, lastScan: lastScan || S.lastScan || null, lastPrice: lastPrice || S.lastPrice || null, error: lastError,
-      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, beStallH: BE_STALL_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
+      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, trendPositionUsd: STRATS.trending.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, beStallH: BE_STALL_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
       strategies: summary() });
   });
   // Reset wipes the fake trades only. A copy of the old file is kept, and the copy-wallets research (scored and watched
@@ -682,6 +701,7 @@ module.exports._candleExit = candleExit; // used by tests
 module.exports._missingPriceExit = missingPriceExit; // used by tests
 module.exports._closeTrade = closeTrade; // used by tests
 module.exports._onCooldown = onCooldown; // used by tests
+module.exports._sharedBlocked = sharedBlocked; // used by tests
 module.exports._pruneCooldowns = pruneCooldowns; // used by tests
 module.exports._STRATS = STRATS; // used by tests
 module.exports._retireRemovedStrategies = retireRemovedStrategies; // used by tests

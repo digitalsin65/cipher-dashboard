@@ -99,4 +99,26 @@ const markets = [
 const u = L.pickUniverse(markets, new Set(['dogecoin']), new Set(['tether']), new Set(['BTCUSDT', 'TONUSDT']));
 assert.deepStrictEqual(u.map(c => c.symbol), ['BTC', 'TON', 'OBS']);
 assert.deepStrictEqual(u.map(c => c.pair), ['BTCUSDT', 'TONUSDT', null], 'coins without a Binance USDT pair are kept but skipped');
+// ---- longs only when BTC's 4 h trend is clearly up ----
+assert.match(L.evaluate('ETH', withVol(up, 150), mk(up), 'flat').reason, /long blocked: BTC 4h trend is flat/, 'flat BTC trend no longer allows altcoin longs');
+assert.strictEqual(L.evaluate('ETH', withVol(up, 150), mk(up), 'up').dir, 'long', 'clearly up BTC trend still allows longs');
+assert.strictEqual(L.evaluate('SOL', withVol(dn, 150), mk(dn), 'flat').dir, 'short', 'shorts are allowed when BTC is flat');
+assert.ok(L.longAllowed('up') && !L.longAllowed('flat') && !L.longAllowed('down') && !L.longAllowed(undefined));
+
+// ---- 1 h signal flip: only exits if the 4 h agrees, or the trade is already 2% against ----
+const lg = { side: 'long', entryPrice: 100, lastPrice: 99 }, sh = { side: 'short', entryPrice: 100, lastPrice: 101 };
+const sig = (h1, h4) => ({ h1: { dir: h1 }, h4: { dir: h4 } });
+assert.strictEqual(L.flipExit(lg, sig('long', 'long'), 99), false, 'no flip: hold');
+assert.strictEqual(L.flipExit(lg, sig(null, 'long'), 99), false, '1 h neutral: hold');
+assert.strictEqual(L.flipExit(lg, sig('short', 'long'), 99), false, '1 h flipped, 4 h still with us, only -1%: hold');
+assert.strictEqual(L.flipExit(lg, sig('short', null), 99), false, '1 h flipped, 4 h neutral, -1%: hold');
+assert.strictEqual(L.flipExit(lg, sig('short', 'short'), 99), true, '4 h agrees with the flip: exit');
+assert.strictEqual(L.flipExit(lg, sig('short', 'long'), 98), true, 'already 2% against: exit even if 4 h disagrees');
+assert.strictEqual(L.flipExit(lg, sig('short', 'long'), 98.01), false, 'just under 2% against: hold');
+assert.strictEqual(L.flipExit(sh, sig('long', 'short'), 101), false, 'short, 1 h flipped up, 4 h still down, -1%: hold');
+assert.strictEqual(L.flipExit(sh, sig('long', 'long'), 101), true, 'short, 4 h agrees: exit');
+assert.strictEqual(L.flipExit(sh, sig('long', 'short'), 102), true, 'short 2% against: exit');
+assert.strictEqual(L.flipExit(sh, sig('long', 'short'), 99), false, 'short in profit, 1 h flipped, 4 h disagrees: hold');
+assert.strictEqual(L.flipExit(lg, null, 90), false, 'no data this scan: hold');
+
 console.log('leverage: all tests passed');

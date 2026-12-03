@@ -13,6 +13,7 @@ const LEV = {
   takeProfitPct: 0.08,       // +8% price move (= +40% of margin)
   trailTriggerPct: 0.04,     // once 4% in profit, stop goes to break-even (plus fees) ...
   trailPct: 0.03,            // ... then trails 3% behind the best price
+  flipLossPct: 0.02,         // a 1 h signal flip against a trade only closes it if the 4 h agrees, or the trade is already 2% against
   liqPct: 0.18,              // liquidated 18% against (20% would wipe the margin; 2% kept as maintenance buffer)
   cooldownH: 12,             // no new trade on a coin for 12 h after a losing exit on it
   universeSize: 50,
@@ -101,6 +102,17 @@ function tfSignal(candles) {
 }
 // BTC's 4 h trend: up, down or flat (price vs EMA50 and MACD vs signal agree, or not).
 function trendOf(s) { return s && s.close > s.ema50 && s.macd > s.signal ? 'up' : s && s.close < s.ema50 && s.macd < s.signal ? 'down' : 'flat'; }
+// Longs lost 14 of 15 closed trades (-US$327) while shorts made +US$72, in a falling market. Altcoin longs now need BTC's 4 h trend
+// to be clearly up (flat is not enough); shorts are unchanged. BTC itself is judged on its own 4 h signal.
+function longAllowed(btcTrend) { return btcTrend === 'up'; }
+// A 1 h signal flip no longer closes a trade by itself (it scratched 18 trades for -US$249). It exits only if the 4 h chart now agrees
+// with the new direction, or the trade is already clearly wrong (price at least FLIP_LOSS_PCT against the entry). The hard stop still applies.
+function flipExit(t, r, price) {
+  if (!t || !r || !r.h1 || !r.h1.dir || r.h1.dir === t.side) return false;
+  if (r.h4 && r.h4.dir && r.h4.dir === r.h1.dir) return true;
+  const move = dirOf(t.side) * ((price || t.lastPrice || t.entryPrice) / t.entryPrice - 1);
+  return move <= -LEV.flipLossPct;
+}
 // Full entry decision for one coin. Returns { dir, score, reason, h1, h4 }.
 function evaluate(symbol, c1h, c4h, btcTrend) {
   const h1 = tfSignal(c1h), h4 = tfSignal(c4h);
@@ -110,7 +122,7 @@ function evaluate(symbol, c1h, c4h, btcTrend) {
   const vr = ind.volumeTrend(c1h.map(c => c[5]), 1, 20);
   out.volRatio = vr == null ? null : +vr.toFixed(2);
   if (!(vr > 1)) { out.reason = 'last 1h volume below its 20-candle average'; return out; }
-  if (symbol !== 'BTC' && h1.dir === 'long' && btcTrend === 'down') { out.reason = 'long blocked: BTC 4h trend is down'; return out; }
+  if (symbol !== 'BTC' && h1.dir === 'long' && !longAllowed(btcTrend)) { out.reason = 'long blocked: BTC 4h trend is ' + (btcTrend || 'unknown') + ' (longs need it clearly up)'; return out; }
   if (symbol !== 'BTC' && h1.dir === 'short' && btcTrend === 'up') { out.reason = 'short blocked: BTC 4h trend is up'; return out; }
   out.dir = h1.dir;
   // strength: distance from EMA50 on both charts plus MACD histogram size, all as % of price
@@ -232,7 +244,7 @@ function createLeverage({ getS, save, isLeader, syncFromDisk, key = 'lev' }) {
         // exit when the 1 h signal has flipped to the other side
         for (const t of [...st.open]) {
           const r = t1h[t.symbol];
-          if (r && r.h1 && r.h1.dir && r.h1.dir !== t.side) closePos(st, t, t.lastPrice || r.h1.close, 'Signal flipped', now);
+          if (flipExit(t, r, t.lastPrice)) closePos(st, t, t.lastPrice || r.h1.close, 'Signal flipped', now);
         }
         // open the strongest new setups
         const cands = results.filter(r => r.dir).sort((a, b) => b.score - a.score);
@@ -273,4 +285,4 @@ function createLeverage({ getS, save, isLeader, syncFromDisk, key = 'lev' }) {
   return { tick, summarise, get error() { return lastErr; } };
 }
 
-module.exports = { LEV, liqPrice, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, tfSignal, trendOf, evaluate, pickUniverse, createLeverage };
+module.exports = { LEV, longAllowed, flipExit, liqPrice, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, tfSignal, trendOf, evaluate, pickUniverse, createLeverage };
