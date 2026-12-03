@@ -20,18 +20,20 @@ const TRAIL = 0.12;              // then trails 12% below the highest price seen
 const TRAIL_TIGHT = 0.10;        // once the peak is +25%, trail tightens to 10% so big runners don't give it all back
 const TRAIL_TIGHT_AT = 0.25;
 const COOLDOWN_H = 24;           // after a stop-out at a loss, that strategy won't buy the coin (or a same-ticker copy) for 24 h
-const STOP_REASONS = ['Stop loss', 'Break-even stop', 'Trailing stop'];
+const STOP_REASONS = ['Stop loss', 'Break-even stop', 'Stopped through break-even', 'Trailing stop'];
 const CHART_EXIT_REASONS = [
   'Dead chart: volume dried up',
   'Momentum broke down',
   'Dead chart: still bleeding on the daily',
   'Stalled trade: no progress after 6 h',
+  'Stalled after break-even',
   'No price for 30 min, written off',
 ];
 const COOLDOWN_REASONS = STOP_REASONS.concat(CHART_EXIT_REASONS);
 const symKey = sym => 'sym:' + String(sym || '').trim().toLowerCase();
 const MAX_HOLD_H = 48;           // last-resort close so fake money isn't stuck forever
 const STALE_HOLD_H = 6;          // if a meme trade is still red or flat after 6 h, free the capital
+const BE_STALL_H = 6;            // once break-even is armed, sell if the peak isn't refreshed for this long (WASTED sat 40 h after a +11.7% peak)
 const NO_PRICE_MIN = 30;         // write off a trade if DexScreener has no price for this many minutes (was 48 h)
 const VOL_DEAD_FRAC = 0.25;      // 1 h volume has collapsed to 25% of what it was at entry
 const VOL_DEAD_ABS = 5000;       // ...or is under US$5k — a dead tape even if entry volume was already low
@@ -220,7 +222,7 @@ const STRATS = {
   },
   trending: {
     name: 'Trending coins',
-    rule: 'US$100 per trade. Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h.',
+    rule: 'US$100 per trade. Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even.',
     pick(p, ageH) {
       const liq = p.liquidity?.usd || 0, t1 = p.txns?.h1 || {};
       const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0, ch24 = p.priceChange?.h24 ?? 0;
@@ -238,7 +240,7 @@ const STRATS = {
     name: 'Copy smart wallets',
     kind: 'copy',
     positionUsd: 50,
-    rule: 'Added 22 Nov, US$50 per trade. Watches 10 to 30 Solana wallets that we scored ourselves from their recent on-chain swaps: at least 50% of closed trades in profit, at least 10 closed trades, positive realised P/L, not a bot (under 300 transactions a day), and at least one successful swap in the last 24 hours. A watched wallet with no successful swap for 48 hours is dropped (it can come back when it trades again). Buys when any watched wallet buys a coin of at least 0.2 SOL, and only once per coin (repeat buys or a second wallet buying the same coin do not open another position). Skips it if the price is already up more than 50% since the first wallet bought. The coin must still pass the socials and RugCheck checks and the 24 h no-rebuy rule. Sells like the other meme strategies (stop -20%, break-even at +8%, then a 12% trailing stop that tightens to 10% after a +25% peak, take profit +50%, and it cuts a dead or stalled chart), and also sells when the wallet it copied has sold, or when most of them have sold if more than one bought. Wallets that turn bad on a re-check are dropped.',
+    rule: 'Added 22 Nov, US$50 per trade. Watches 10 to 30 Solana wallets that we scored ourselves from their recent on-chain swaps: at least 50% of closed trades in profit, at least 10 closed trades, positive realised P/L, not a bot (under 300 transactions a day), and at least one successful swap in the last 24 hours. A watched wallet with no successful swap for 48 hours is dropped (it can come back when it trades again). Buys when any watched wallet buys a coin of at least 0.2 SOL, and only once per coin (repeat buys or a second wallet buying the same coin do not open another position). Skips it if the price is already up more than 50% since the first wallet bought. The coin must still pass the socials and RugCheck checks and the 24 h no-rebuy rule. Sells like the other meme strategies (stop -20%, break-even at +8%, then a 12% trailing stop that tightens to 10% after a +25% peak, take profit +50%, and it cuts a dead or stalled chart, or a trade that hasn\'t made a new high for 6 h after reaching break-even), and also sells when the wallet it copied has sold, or when most of them have sold if more than one bought. Wallets that turn bad on a re-check are dropped.',
   },
   lev: {
     name: 'Leverage 5x (top 50)',
@@ -349,8 +351,10 @@ async function pairsFor(addrs) {
 function trailPctFor(t) {
   return (t.peak / t.entryPrice - 1) >= TRAIL_TIGHT_AT ? TRAIL_TIGHT : TRAIL;
 }
-function updateStop(t, price) {
-  t.peak = Math.max(t.peak || t.entryPrice, price);
+function updateStop(t, price, now = Date.now()) {
+  const prev = t.peak || t.entryPrice;
+  if (price > prev) { t.peak = price; t.peakAt = now; }
+  else { t.peak = prev; if (!t.peakAt) t.peakAt = now; }
   const base = t.entryPrice * (1 + STOP_LOSS);
   if (!t.stop || (t.stopKind === 'stop' && base > t.stop)) { t.stop = base; t.stopKind = 'stop'; }
   if (t.peak >= t.entryPrice * (1 + BE_TRIGGER)) {
@@ -359,7 +363,26 @@ function updateStop(t, price) {
     if (lvl > t.stop) { t.stop = lvl; t.stopKind = kind; }
   }
   if (price > t.stop) return null;
-  return t.stopKind === 'trail' ? 'Trailing stop' : t.stopKind === 'breakeven' ? 'Break-even stop' : 'Stop loss';
+  return stopHitReason(t, price);
+}
+// If the fill jumped more than 2% through a break-even stop, don't call it a break-even exit
+// (WASTED was labelled "Break-even stop" while filling at -11.8%).
+function stopHitReason(t, price) {
+  if (t.stopKind === 'trail') return 'Trailing stop';
+  if (t.stopKind === 'breakeven') {
+    if (t.stop > 0 && price < t.stop * 0.98) return 'Stopped through break-even';
+    return 'Break-even stop';
+  }
+  return 'Stop loss';
+}
+// Once break-even has been armed (stopKind is breakeven or trail), close if the peak
+// hasn't been refreshed for BE_STALL_H hours. A runner that keeps making new highs is left alone.
+// Missing peakAt (older open trades) starts the clock from this tick, so we don't dump them immediately.
+function staleBreakEvenExit(t, now = Date.now()) {
+  if (!t || (t.stopKind !== 'breakeven' && t.stopKind !== 'trail')) return null;
+  if (!t.peakAt) { t.peakAt = now; return null; }
+  if (now - t.peakAt >= BE_STALL_H * 3600e3) return 'Stalled after break-even';
+  return null;
 }
 // Chart / tape exits from the DexScreener pair we already fetch in checkPrices. Returns an educational reason or null.
 function momentumExit(t, p, now = Date.now()) {
@@ -523,7 +546,7 @@ async function scan() {
           symbol: p.baseToken.symbol, name: p.baseToken.name, pair: p.pairAddress, dex: p.dexId, url: p.url,
           entryPrice: price, qty, cost: pos, openedAt: now, stop: price * (1 + STOP_LOSS), stopKind: 'stop',
           entry: { liq: p.liquidity?.usd || 0, mc: p.marketCap || p.fdv || 0, vol1h: p.volume?.h1 || 0, ch1h: p.priceChange?.h1 ?? null },
-          lastPrice: price, lastLiq: p.liquidity?.usd || 0, peak: price, safety: safe.info, socials: soc.info, ...(chart ? { chart } : {}), ...(copied ? { copy: copied } : {}),
+          lastPrice: price, lastLiq: p.liquidity?.usd || 0, peak: price, peakAt: now, safety: safe.info, socials: soc.info, ...(chart ? { chart } : {}), ...(copied ? { copy: copied } : {}),
         });
         held.add(p.baseToken.address);
       }
@@ -573,13 +596,15 @@ async function checkPrices() {
       const price = +p.priceUsd, liq = p.liquidity?.usd || 0;
       t.lastPrice = price; t.lastLiq = liq; t.lastAt = now;
       const ch = price / t.entryPrice - 1;
-      const stopHit = updateStop(t, price);
+      const stopHit = updateStop(t, price, now);
+      const stalledBe = staleBreakEvenExit(t, now);
       const chartHit = momentumExit(t, p, now);
       let si = null;
       if (ch >= TAKE_PROFIT) closeTrade(st, t, price, 'Take profit');
       else if (stopHit) closeTrade(st, t, price, stopHit);
       else if (t.copy && (si = copy.soldInfo(t)) && si.majority) closeTrade(st, t, price, 'Copied wallets sold (' + si.sold + ' of ' + si.of + ')');
       else if (t.entry && t.entry.liq > 0 && liq < t.entry.liq * 0.2) closeTrade(st, t, price, 'Liquidity pulled');
+      else if (stalledBe) closeTrade(st, t, price, stalledBe);
       else if (chartHit) closeTrade(st, t, price, chartHit);
       else if (now - t.openedAt > MAX_HOLD_H * 3600e3) closeTrade(st, t, price, 'Time limit (48 h)');
     }
@@ -631,7 +656,7 @@ module.exports = function mountPaper(app) {
   app.get('/api/paper', (req, res) => {
     syncFromDisk();
     res.json({ ok: true, started: S.started, safety: SAFETY, skipped: (S.skipped || []).slice(0, 50), skippedCount: S.skippedCount || 0, lastScan: lastScan || S.lastScan || null, lastPrice: lastPrice || S.lastPrice || null, error: lastError,
-      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
+      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, beStallH: BE_STALL_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
       strategies: summary() });
   });
   // Reset wipes the fake trades only. A copy of the old file is kept, and the copy-wallets research (scored and watched
@@ -650,6 +675,8 @@ module.exports._socialsCheck = socialsCheck; // used by tests
 module.exports._chartCheck = chartCheck; // used by tests
 module.exports._chartRules = chartRules; // used by tests
 module.exports._updateStop = updateStop; // used by tests
+module.exports._stopHitReason = stopHitReason; // used by tests
+module.exports._staleBreakEvenExit = staleBreakEvenExit; // used by tests
 module.exports._momentumExit = momentumExit; // used by tests
 module.exports._candleExit = candleExit; // used by tests
 module.exports._missingPriceExit = missingPriceExit; // used by tests

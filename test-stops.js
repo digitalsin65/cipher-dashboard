@@ -175,4 +175,56 @@ assert.ok(pt._STRATS.fresh.pick({
   txns: { h1: { buys: 100, sells: 60 } }, priceChange: { h1: 20, h6: 10, h24: -15 },
 }, 5), 'fresh launch still allowed');
 
+
+// 11. Time limit after break-even is armed: sell if the peak is not refreshed for 6 h
+// (WASTED peaked +11.7% then sat 40 h and was sold at -11.8%, labelled a break-even stop).
+const t0 = Date.now();
+t = trade();
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 10 * 3600e3), null, 'BE not armed: no stall');
+assert.strictEqual(pt._updateStop(t, 1.08, t0), null);
+assert.strictEqual(t.stopKind, 'breakeven');
+assert.strictEqual(t.peakAt, t0, 'peak time recorded when BE is armed');
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 5.9 * 3600e3), null, '5.9 h since the peak: still held');
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 6.1 * 3600e3), 'Stalled after break-even');
+// a new high resets the clock
+t = trade();
+pt._updateStop(t, 1.08, t0);
+pt._updateStop(t, 1.12, t0 + 5 * 3600e3);
+assert.strictEqual(t.peakAt, t0 + 5 * 3600e3, 'new peak moves peakAt');
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 10.9 * 3600e3), null, 'only 5.9 h since the new peak');
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 11.1 * 3600e3), 'Stalled after break-even');
+// also applies once the stop has upgraded to a trail
+t = trade();
+pt._updateStop(t, 1.20, t0);
+assert.strictEqual(t.stopKind, 'trail');
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 6.1 * 3600e3), 'Stalled after break-even');
+// older open trades with no peakAt get a grace period from the first check, not an instant sell
+t = { ...trade(), stop: BE, stopKind: 'breakeven', peak: 1.117 };
+assert.strictEqual(pt._staleBreakEvenExit(t, t0), null, 'first tick backfills peakAt');
+assert.strictEqual(t.peakAt, t0);
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 6.1 * 3600e3), 'Stalled after break-even');
+// WASTED shape: +11.7% peak, 40 h later, still above the stop
+t = { ...trade(), entryPrice: 0.00092, peak: 0.00092 * 1.117, peakAt: t0, stop: 0.00092 * BE, stopKind: 'breakeven' };
+assert.strictEqual(pt._staleBreakEvenExit(t, t0 + 40 * 3600e3), 'Stalled after break-even', 'WASTED would be cut after 6 h of no new high, not 40 h');
+// stalled-after-BE at a loss starts the 24 h cooldown
+const stBe = { cash: 0, open: [], closed: [] };
+t = { ...trade(), entryPrice: 1, qty: 99, cost: 100, stopKind: 'breakeven', peak: 1.12, peakAt: t0 - 7 * 3600e3 };
+stBe.open.push(t);
+pt._closeTrade(stBe, t, 1.00, 'Stalled after break-even');
+assert.ok(stBe.closed[0].pnl < 0 && pt._onCooldown(stBe, 'TOKEN1', 'DCTY'), 'losing stall-after-BE: cooldown');
+
+// 12. Exit label: a gap through the break-even stop is not called a break-even exit
+t = trade();
+pt._updateStop(t, 1.08, t0);
+assert.strictEqual(pt._updateStop(t, 1.00, t0), 'Break-even stop', 'fill at the buy price is still a break-even stop (about 2% under the BE level, fees)');
+t = trade();
+pt._updateStop(t, 1.08, t0);
+assert.strictEqual(pt._updateStop(t, 0.888, t0), 'Stopped through break-even', 'WASTED-like fill at -11.2% is not labelled break-even');
+// cooldown applies to the through-BE label too
+const stGap = { cash: 0, open: [], closed: [] };
+t = trade(); stGap.open.push(t);
+pt._updateStop(t, 1.08, t0);
+pt._closeTrade(stGap, t, 0.80, 'Stopped through break-even');
+assert.ok(stGap.closed[0].pnl < 0 && pt._onCooldown(stGap, 'TOKEN1', 'DCTY'), 'gap through BE at a loss: cooldown');
+
 console.log('stops, chart exits and cooldowns: all tests passed');

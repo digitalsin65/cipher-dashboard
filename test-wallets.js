@@ -47,10 +47,15 @@ assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 49, pnlSol: 3, lastS
 assert.ok(!C.qualifies({ txPerDay: 40, trades: 25, winRate: 70, pnlSol: -1, lastSwapAt: hourAgo }), 'losing money');
 assert.ok(!C.qualifies({ txPerDay: 500, trades: 25, winRate: 70, pnlSol: 3, lastSwapAt: hourAgo }), 'bot');
 assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 39, pnlSol: 3 }) && C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: -0.1 }));
-assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 42, pnlSol: 1 }), 'slipping a bit (42%) is kept');
+assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 42, pnlSol: 1, lastSwapAt: hourAgo }), 'slipping a bit (42%) is kept');
 assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: hourAgo }), 'active wallet is kept');
 assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastSwapAt: day3 }), 'idle 48 h: dropped');
 assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, lastActiveAt: day3 }), 'idle 48 h from last successful tx: dropped');
+assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3 }), 'no activity timestamp: treated as idle and dropped');
+assert.ok(C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, scoredAt: day3 }), 'only scoredAt, and it is older than 48 h: dropped');
+assert.ok(!C.shouldDrop({ txPerDay: 40, trades: 25, winRate: 60, pnlSol: 3, scoredAt: hourAgo }), 'newly scored with no swap time yet: kept until 48 h after scoredAt');
+assert.ok(C.isIdle({}), 'empty record is idle');
+assert.ok(C.isIdle({ scoredAt: day3 }) && !C.isIdle({ scoredAt: hourAgo }) && !C.isIdle({ lastSwapAt: hourAgo }));
 assert.deepStrictEqual(C.preferNewCandidates(['old1', 'old2'], ['new1', 'old2']), ['new1', 'old2', 'old1'], 'latest discovery is scored first, duplicates once');
 
 // ---- signals ----
@@ -116,6 +121,9 @@ assert.match(C.dropReason({ ...base, winRate: 39 }), /win rate/);
 assert.match(C.dropReason({ ...base, bot: true }), /bot/);
 assert.match(C.dropReason({ ...base, lastSwapAt: Date.now() - 3 * 86400e3 }), /48 h/);
 assert.strictEqual(C.dropReason({ ...base, lastSwapAt: Date.now() - 3600e3 }), null, 'swapped an hour ago: kept');
+assert.match(C.dropReason({ ...base, lastSwapAt: undefined, lastActiveAt: undefined, scoredAt: undefined }), /48 h/, 'no timestamps: idle');
+assert.match(C.dropReason({ ...base, lastSwapAt: undefined, lastActiveAt: undefined, scoredAt: Date.now() - 3 * 86400e3 }), /48 h/, 'old scoredAt backfill: idle');
+assert.strictEqual(C.dropReason({ ...base, lastSwapAt: undefined, lastActiveAt: undefined, scoredAt: Date.now() - 3600e3 }), null, 'recent scoredAt backfill: kept');
 // scoreSwaps counts sells of coins never bought in the window
 sc = C.scoreSwaps([sw('Z', 'sell', 10, 1, 1), sw('Z', 'sell', 10, 1, 2), sw('Y', 'buy', 5, 1, 3)]);
 assert.strictEqual(sc.unboughtSells, 2); assert.strictEqual(sc.buys, 1);
@@ -124,14 +132,17 @@ assert.strictEqual(sc.unboughtSells, 2); assert.strictEqual(sc.buys, 1);
 const almost = { wallet: 'ALMOST', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 52, pnlSol: 1.2, lastSwapAt: Date.now() - 3600e3, scoredAt: 1, reason: 'fewTrades' };
 const tight = { wallet: 'TIGHT', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 49, pnlSol: 1.2, lastSwapAt: Date.now() - 3600e3, scoredAt: 1, reason: 'fewTrades' };
 const stale = { wallet: 'STALE', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 12, winRate: 60, pnlSol: 4, lastSwapAt: Date.now() - 3 * 86400e3, scoredAt: 1, reason: 'inactive' };
+const legacy = { wallet: 'LEGACY', txPerDay: 20, ageDays: 10, historyTx: 80, trades: 16, winRate: 50, pnlSol: 12, scoredAt: Date.now() - 8 * 86400e3, reason: null };
+
 const wasFresh = { wallet: 'OLDFRESH', txPerDay: 15, ageDays: 2.5, historyTx: 35, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
 const stillFresh = { wallet: 'STILLFRESH', txPerDay: 20, ageDays: 0.4, historyTx: 12, trades: 0, winRate: 0, pnlSol: 0, fresh: true, reason: 'fresh', scoredAt: 1 };
-const st = { scored: { ALMOST: almost, TIGHT: tight, STALE: stale, OLDFRESH: wasFresh, STILLFRESH: stillFresh }, watch: { STALE: stale }, queue: [], dropped: [] };
+const st = { scored: { ALMOST: almost, TIGHT: tight, STALE: stale, OLDFRESH: wasFresh, STILLFRESH: stillFresh }, watch: { STALE: stale, LEGACY: legacy }, queue: [], dropped: [] };
 const rec = C.reconsiderWatchlist(st);
 assert.strictEqual(rec.promoted, 1, '12 trades at 52% now watched');
-assert.strictEqual(rec.dropped, 1, 'idle 48 h wallet dropped from the watchlist');
-assert.ok(!st.watch.STALE && st.dropped[0].wallet === 'STALE');
-assert.match(st.dropped[0].dropReason, /48 h/);
+assert.strictEqual(rec.dropped, 2, 'idle 48 h wallet and legacy wallet with no swap time are dropped');
+assert.ok(!st.watch.STALE && !st.watch.LEGACY);
+assert.ok(st.dropped.some(d => d.wallet === 'STALE' && /48 h/.test(d.dropReason)));
+assert.ok(st.dropped.some(d => d.wallet === 'LEGACY' && /48 h/.test(d.dropReason)), 'legacy watch entry with only an old scoredAt is dropped as idle');
 assert.ok(st.watch.ALMOST && !st.watch.TIGHT, '49% still rejected');
 assert.strictEqual(st.queue[0], 'OLDFRESH', 'former fresh wallet now old enough is queued for a full score');
 assert.ok(!st.queue.includes('STILLFRESH') && st.scored.STILLFRESH.fresh && st.scored.STILLFRESH.reason === 'fresh', 'still-fresh wallet stays rejected');

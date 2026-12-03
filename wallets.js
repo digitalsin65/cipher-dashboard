@@ -27,7 +27,7 @@ const W = {
   strongWinRate: 65, strongTrades: 20, // kept for isStrong(); no longer required to fire a signal
   minBuySol: 0.2,           // ignore dust buys
   activeMs: 24 * 3600e3,    // a wallet needs a successful swap in this window to join the watchlist
-  idleMs: 48 * 3600e3,      // drop a watched wallet with no successful swap (or tx, if no swap time is stored) for this long
+  idleMs: 48 * 3600e3,      // drop a watched wallet with no successful swap (or no activity timestamp at all) for this long
   scoreBurst: 90,           // RPC calls per tick spent on scoring while the queue is long or the watchlist is short
   scoreIdle: 40,            // ...once the watchlist is healthy and the queue is small
   rpcGapMs: 1100,           // per method: the public RPC allows about 10 calls per method per 10 s (x-ratelimit-method-limit)
@@ -76,9 +76,15 @@ function scoreSwaps(swaps) {
   }
   return { trades, wins, winRate: trades ? wins / trades * 100 : 0, pnlSol: +pnlSol.toFixed(3), swaps: swaps.length, tokens: Object.keys(pos).length, buys, unboughtSells };
 }
-function lastActivity(sc) { return (sc && (sc.lastSwapAt || sc.lastActiveAt)) || 0; }
+function lastActivity(sc) { return (sc && (sc.lastSwapAt || sc.lastActiveAt || sc.scoredAt)) || 0; }
 function isRecentlyActive(sc, now = Date.now()) { return !!(sc && sc.lastSwapAt) && now - sc.lastSwapAt <= W.activeMs; }
-function isIdle(sc, now = Date.now()) { const t = lastActivity(sc); return !!t && now - t > W.idleMs; }
+// No recorded activity at all (legacy watch entries from before lastSwapAt existed) counts as idle,
+// so they are dropped and can return once they trade again. scoredAt is a backfill for that case.
+function isIdle(sc, now = Date.now()) {
+  const t = lastActivity(sc);
+  if (!t) return true;
+  return now - t > W.idleMs;
+}
 function qualifies(sc, now = Date.now()) { return !sc.bot && !sc.fresh && sc.txPerDay <= W.maxTxPerDay && sc.trades >= W.minTrades && sc.winRate >= W.minWinRate && sc.pnlSol > 0 && isRecentlyActive(sc, now); }
 function preferNewCandidates(queue, incoming) {
   const seen = new Set(), out = [];
