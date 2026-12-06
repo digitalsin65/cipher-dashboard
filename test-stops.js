@@ -171,9 +171,14 @@ assert.ok(!pt._STRATS.trending.pick({ ...trendingOk, priceChange: { h1: 8, h6: 5
 assert.ok(pt._STRATS.chart.pick(trendingOk, 30) && !pt._STRATS.chart.pick({ ...trendingOk, volume: { h1: 6000, h24: 300000 } }, 30), 'chart strategy uses the same entry filter');
 // fresh launches keep their own 1-24 h rules and are not blocked by a 24 h change filter of -20%
 assert.ok(pt._STRATS.fresh.pick({
-  liquidity: { usd: 25000 }, marketCap: 200000, volume: { h1: 30000 },
+  liquidity: { usd: 25000 }, marketCap: 200000, volume: { h1: 40000 },
   txns: { h1: { buys: 100, sells: 60 } }, priceChange: { h1: 20, h6: 10, h24: -15 },
 }, 5), 'fresh launch still allowed');
+// since 7 Dec fresh launches need a real 1 h push (>= 20%) on volume at least 1.5x liquidity
+const freshOk = { liquidity: { usd: 25000 }, marketCap: 200000, volume: { h1: 40000 }, txns: { h1: { buys: 100, sells: 60 } }, priceChange: { h1: 25, h6: 10, h24: 5 } };
+assert.ok(pt._STRATS.fresh.pick(freshOk, 5), 'fresh: strong push on heavy volume is bought');
+assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, priceChange: { h1: 4, h6: 10, h24: 5 } }, 5), 'fresh: slow 1 h move (under 20%) rejected');
+assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, volume: { h1: 30000 } }, 5), 'fresh: 1 h volume under 1.5x liquidity rejected');
 
 
 // 11. Time limit after break-even is armed: sell if the peak is not refreshed for 6 h

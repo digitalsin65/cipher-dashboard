@@ -203,14 +203,16 @@ const STRATS = {
   fresh: {
     name: 'Fresh launches',
     positionUsd: 50,
-    rule: 'US$50 per trade since 21 Nov. Stricter rules since 18 Nov: pair 1 h to 24 h old (survived its first hour), liquidity at least US$20k and at least 8% of market cap, market cap US$50k to US$5M, 1 h volume at least US$25k from at least 150 trades, more buys than sells in the last 1 h, up in the last hour but not more than 100%, and up over the last 6 h. Also needs at least 300 holders with the top 10 wallets holding 25% or less.',
+    rule: 'US$50 per trade since 21 Nov. Stricter rules since 18 Nov: pair 1 h to 24 h old (survived its first hour), liquidity at least US$20k and at least 8% of market cap, market cap US$50k to US$5M, 1 h volume at least US$25k and at least 1.5x liquidity from at least 150 trades, more buys than sells in the last 1 h, up 20% to 100% in the last hour (since 7 Dec; coins up less than 20% lost most of the money), and up over the last 6 h. Also needs at least 300 holders with the top 10 wallets holding 25% or less.',
     pick(p, ageH) {
       const liq = p.liquidity?.usd || 0, mc = p.marketCap || p.fdv || 0;
       const t1 = p.txns?.h1 || {};
       const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0;
       return ageH >= 1 && ageH <= 24 && liq >= 20000 && mc >= 50000 && mc <= 5e6 && liq >= mc * 0.08 &&
         (p.volume?.h1 || 0) >= 25000 && ((t1.buys || 0) + (t1.sells || 0)) >= 150 &&
-        t1.buys > t1.sells && ch1 > 0 && ch1 <= 100 && ch6 > 0;
+        t1.buys > t1.sells && ch1 >= 20 && ch1 <= 100 && ch6 > 0 &&
+        // since 7 Dec: 1 h volume at least 1.5x liquidity (slow, thin-volume entries lost most of the money)
+        (p.volume?.h1 || 0) >= liq * 1.5;
     },
     // extra checks on top of the shared RugCheck rules
     extra(info) {
