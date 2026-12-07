@@ -7,6 +7,7 @@ const ind = require('./indicators');
 const levMod = require('./leverage');
 const walletsMod = require('./wallets');
 const manualMod = require('./manual');
+const hlMod = require('./hlcopy');
 
 const FILE = process.env.PAPER_FILE || path.join(os.homedir(), 'cipher-data', 'papertrade.json');
 const DS = 'https://api.dexscreener.com';
@@ -245,6 +246,11 @@ const STRATS = {
     kind: 'copy',
     positionUsd: 50,
     rule: 'Added 22 Nov, US$50 per trade. Watches 10 to 30 Solana wallets that we scored ourselves from their recent on-chain swaps: at least 50% of closed trades in profit, at least 10 closed trades, positive realised P/L, not a bot (under 300 transactions a day), and at least one successful swap in the last 24 hours. A watched wallet with no successful swap for 48 hours is dropped (it can come back when it trades again). Buys when any watched wallet buys a coin of at least 0.2 SOL, and only once per coin (repeat buys or a second wallet buying the same coin do not open another position). Skips it if the price is already up more than 50% since the first wallet bought. The coin must still pass the socials and RugCheck checks and the 24 h no-rebuy rule. Sells like the other meme strategies (stop -20%, break-even at +8%, then a 12% trailing stop that tightens to 10% after a +25% peak, take profit +50%, and it cuts a dead or stalled chart, or a trade that hasn\'t made a new high for 6 h after reaching break-even), and also sells when the wallet it copied has sold, or when most of them have sold if more than one bought. Wallets that turn bad on a re-check are dropped.',
+  },
+  hlcopy: {
+    name: 'Copy top crypto traders',
+    kind: 'hl',
+    rule: 'Added 7 Dec. Paper only, 5x leverage. Copies 10 to 20 traders on Hyperliquid, a big crypto exchange where every account\'s positions are public. Once a day it reads the Hyperliquid leaderboard and checks the best ones in detail: account at least US$25k, in profit this month (at least +5%) and all-time, not down more than 10% this week, a trade in the last 48 h, no more than 40 orders a day (more looks like a bot), at least half their trading in big coins, and profitable with at least 40% winning closes on those coins. It keeps the 20 with the biggest profit this month and drops anyone who stops qualifying. Every minute it reads their open positions. When one of them opens a new long or short (or flips side) on one of the same 50 big coins the Leverage account trades (no meme coins, stablecoins or stocks), it opens the same side once per coin with US$100 margin at 5x (US$500 position), unless the price is already more than 2% from their entry. It closes when that trader closes or flips, at a 4% safety stop against our entry (-20% of margin), at liquidation (18% against), or after 7 days. At most 6 open; 6 h pause on a coin after our stop or liquidation hits. Same fee and funding estimate as the Leverage account, priced at Hyperliquid mid prices.',
   },
   lev: {
     name: 'Leverage 5x (top 50)',
@@ -513,7 +519,7 @@ async function scan() {
     if (copySignals.length) addrs = [...new Set([...addrs, ...copySignals.map(x => x.mint)])];
     const pairs = await pairsFor(addrs);
     strats: for (const [key, def] of Object.entries(STRATS)) {
-      if (def.kind === 'lev') continue; // the leverage account runs on its own timer (leverage.js)
+      if (def.kind === 'lev' || def.kind === 'hl') continue; // the leverage and copy-traders accounts run on their own timers (leverage.js, hlcopy.js)
       if (def.off) continue; // turned off: open trades are still managed in checkPrices, but nothing new is bought
       const st = S.strategies[key], held = heldBy[key], pos = def.positionUsd || POSITION_USD;
       pruneCooldowns(st, now);
@@ -583,7 +589,7 @@ async function scan() {
 // candle fetch per open trade every 15 minutes; skipped while the provider is backing off or the budget is used up.
 async function checkOpenCharts(now = Date.now()) {
   if (Date.now() < gtBackoffUntil) return;
-  const open = Object.entries(S.strategies).filter(([k]) => !(STRATS[k] && STRATS[k].kind === 'lev')).flatMap(([k, st]) => st.open.filter(t => t.pair).map(t => [k, t]));
+  const open = Object.entries(S.strategies).filter(([k]) => !ownTimer(k)).flatMap(([k, st]) => st.open.filter(t => t.pair).map(t => [k, t]));
   for (const [k, t] of open) {
     if (!S.strategies[k].open.includes(t)) continue; // already closed this scan
     if (t.chartCheckedAt && now - t.chartCheckedAt < CHART_EXIT_EVERY_MS) continue;
@@ -599,7 +605,7 @@ async function checkOpenCharts(now = Date.now()) {
 async function checkPrices() {
   syncFromDisk();
   if (!isLeader()) return;
-  const open = Object.entries(S.strategies).filter(([k]) => !(STRATS[k] && STRATS[k].kind === 'lev')).flatMap(([k, st]) => st.open.map(t => [k, t]));
+  const open = Object.entries(S.strategies).filter(([k]) => !ownTimer(k)).flatMap(([k, st]) => st.open.map(t => [k, t]));
   if (!open.length) return;
   try {
     const pairs = await pairsFor([...new Set(open.map(([, t]) => t.token))]);
@@ -633,6 +639,8 @@ async function checkPrices() {
   } catch (e) { lastError = e.message; console.warn('[paper] price check failed', e.message); }
 }
 
+// Copy top crypto traders (Hyperliquid): its own timer, positions every minute, re-scored daily
+const hl = hlMod.createHlCopy({ getS: () => S, save, isLeader, syncFromDisk, key: 'hlcopy' });
 // Leverage account (its own timer: prices every minute, signals every 15 min)
 const lev = levMod.createLeverage({ getS: () => S, save, isLeader, syncFromDisk, key: 'lev' });
 // Copy smart wallets engine (its own timer: wallet swaps every minute, scoring a slice at a time, discovery daily).
@@ -642,10 +650,12 @@ const copy = walletsMod.createCopy({ getS: () => S, save, isLeader, syncFromDisk
 const manual = manualMod.createManual({ getS: () => S, save, isLeader, syncFromDisk,
   backup: tag => { try { if (fs.existsSync(FILE)) fs.copyFileSync(FILE, FILE + '.' + tag + '-' + Date.now()); } catch (e) {} } });
 
+// strategies that manage their own positions on their own timer (not the meme price check)
+function ownTimer(k) { return !!(STRATS[k] && (STRATS[k].kind === 'lev' || STRATS[k].kind === 'hl')); }
 function summary() {
   const out = {};
   for (const [k, st] of Object.entries(S.strategies)) {
-    const levSum = STRATS[k] && STRATS[k].kind === 'lev' ? lev.summarise(st) : null;
+    const levSum = STRATS[k] && STRATS[k].kind === 'lev' ? lev.summarise(st) : STRATS[k] && STRATS[k].kind === 'hl' ? hl.summarise(st) : null;
     const openVal = levSum ? levSum.openValue : st.open.reduce((s, t) => s + t.qty * (t.lastPrice || t.entryPrice) * (1 - COST), 0);
     const wins = st.closed.filter(t => t.pnl > 0).length;
     const realised = st.closed.reduce((s, t) => s + t.pnl, 0);
@@ -661,17 +671,19 @@ function summary() {
       closed: st.closed.slice(0, 100),
     };
     if (STRATS[k] && STRATS[k].kind === 'copy') out[k].copy = copy.info();
-    if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: levMod.LEV.marginUsd, leverage: levMod.LEV.leverage, scan: (S.lev && S.lev.scan) || null, error: lev.error });
+    if (levSum && STRATS[k].kind === 'hl') Object.assign(out[k], { kind: 'hl', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: hlMod.HL.marginUsd, leverage: hlMod.HL.leverage, hl: hl.info(), error: hl.error });
+    else if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: levMod.LEV.marginUsd, leverage: levMod.LEV.leverage, scan: (S.lev && S.lev.scan) || null, error: lev.error });
   }
   return out;
 }
 
 module.exports = function mountPaper(app) {
   if (!global.__PAPER_TIMERS) {
-    global.__PAPER_TIMERS = [setInterval(scan, SCAN_MS), setInterval(checkPrices, PRICE_MS), setInterval(lev.tick, levMod.LEV.tickMs), setInterval(copy.tick, walletsMod.W.pollMs), setInterval(manual.tick, manualMod.MAN.tickMs)];
+    global.__PAPER_TIMERS = [setInterval(scan, SCAN_MS), setInterval(checkPrices, PRICE_MS), setInterval(lev.tick, levMod.LEV.tickMs), setInterval(copy.tick, walletsMod.W.pollMs), setInterval(manual.tick, manualMod.MAN.tickMs), setInterval(hl.tick, hlMod.HL.pollMs)];
     setTimeout(copy.tick, 15000);
     setTimeout(scan, 3000);
     setTimeout(lev.tick, 8000);
+    setTimeout(hl.tick, 20000);
   }
   manual.mount(app);
   app.get('/api/paper', (req, res) => {
@@ -684,8 +696,9 @@ module.exports = function mountPaper(app) {
   // wallets) carries over, since it isn't trading history and takes days to rebuild.
   app.post('/api/paper/reset', (req, res) => {
     try { if (fs.existsSync(FILE)) fs.copyFileSync(FILE, FILE + '.before-reset-' + Date.now()); } catch (e) {}
-    const keep = S.copy, keepManual = S.manual, keepManualHist = S.manualHistory; S = blank();
+    const keep = S.copy, keepManual = S.manual, keepManualHist = S.manualHistory, keepHl = S.hl; S = blank();
     if (keep) S.copy = { ...keep, buys: [], sells: [], job: null };
+    if (keepHl) S.hl = { ...keepHl, snap: {}, signals: [] }; // the scored traders carry over too
     if (keepManual) { S.manual = keepManual; S.manualHistory = keepManualHist; } // your own leverage account has its own Reset
     save(); setTimeout(scan, 500); res.json({ ok: true });
   });
@@ -710,3 +723,5 @@ module.exports._retireRemovedStrategies = retireRemovedStrategies; // used by te
 module.exports._copy = copy; // used by tests
 module.exports._state = () => S; // used by tests
 module.exports._manual = manual; // used by tests
+module.exports._hl = hl; // used by tests
+module.exports._ownTimer = ownTimer; // used by tests
