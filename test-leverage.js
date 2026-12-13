@@ -121,4 +121,27 @@ assert.strictEqual(L.flipExit(sh, sig('long', 'short'), 102), true, 'short 2% ag
 assert.strictEqual(L.flipExit(sh, sig('long', 'short'), 99), false, 'short in profit, 1 h flipped, 4 h disagrees: hold');
 assert.strictEqual(L.flipExit(lg, null, 90), false, 'no data this scan: hold');
 
+
+// ---- Gap replay: stops fill at the stop price, not wherever the price is when the server wakes ----
+{
+  let g = L.openPosition({ symbol: 'QNT', pair: 'QNTUSDT', side: 'short', price: 100, now: T0 });
+  let hit = L.replayGap(g, [[1, 100, 101, 99, 100.5], [2, 100.5, 103, 100, 102], [3, 102, 112, 101.8, 111]]);
+  assert.ok(hit && hit.reason === 'Stop loss' && hit.at === 3, 'short stop hit in the 3rd candle');
+  near(hit.price, 104, 'filled at the 4% stop, not at 111');
+  g = L.openPosition({ symbol: 'QNT', pair: 'QNTUSDT', side: 'short', price: 100, now: T0 });
+  hit = L.replayGap(g, [[1, 100, 101, 99, 100.5], [2, 106, 107, 105, 106]]);
+  near(hit.price, 106, 'gapped past the stop at the open: filled at the open');
+  g = L.openPosition({ symbol: 'ETH', pair: 'ETHUSDT', side: 'long', price: 100, now: T0 });
+  hit = L.replayGap(g, [[1, 100, 103, 99, 102], [2, 102, 109, 101, 108.5]]);
+  assert.strictEqual(hit.reason, 'Take profit', 'long TP during the gap'); near(hit.price, 108, 'filled at the TP');
+  g = L.openPosition({ symbol: 'ETH', pair: 'ETHUSDT', side: 'long', price: 100, now: T0 });
+  hit = L.replayGap(g, [[1, 100, 95, 95.5, 95.5]].map(c => [c[0], c[1], 100.5, 95, 95.5]));
+  assert.strictEqual(hit.reason, 'Stop loss', 'worst case first: stop before anything else'); near(hit.price, 96, 'long stop at 96');
+  g = L.openPosition({ symbol: 'ETH', pair: 'ETHUSDT', side: 'long', price: 100, now: T0 });
+  hit = L.replayGap(g, [[1, 100, 106, 100, 105.5], [2, 105.5, 106, 102.5, 102.6]]);
+  assert.strictEqual(hit.reason, 'Trailing stop', 'trail set by the high, then hit'); near(hit.price, 106 * 0.97, 'trail 3% under the best');
+  g = L.openPosition({ symbol: 'ETH', pair: 'ETHUSDT', side: 'long', price: 100, now: T0 });
+  assert.strictEqual(L.replayGap(g, [[1, 100, 102, 98, 101], [2, 101, 103, 99, 102]]), null, 'no level touched: no exit');
+  assert.strictEqual(L.replayGap(g, []), null, 'no candles: no exit');
+}
 console.log('leverage: all tests passed');

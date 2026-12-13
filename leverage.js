@@ -19,6 +19,7 @@ const LEV = {
   universeSize: 50,
   scanMs: 15 * 60e3,         // signals every 15 min
   tickMs: 60e3,              // prices, stops and liquidation every minute
+  gapMs: 3 * 60e3,           // if a trade wasn't priced for 3+ min, replay the missed candles so stops fill where a real stop order would
   rsiLong: [50, 70], rsiShort: [30, 50],
 };
 const BN_HOSTS = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -79,6 +80,28 @@ function checkExit(t, price) {
     if (d * (lvl - t.stop) > 0) { t.stop = lvl; t.stopKind = d * (trail - be) > 0 ? 'trail' : 'breakeven'; }
   }
   if (d * (price - t.stop) <= 0) return t.stopKind === 'trail' ? 'Trailing stop' : t.stopKind === 'breakeven' ? 'Break-even stop' : 'Stop loss';
+  return null;
+}
+
+// When the server misses time (Hostinger can pause it), a price can blow straight through a stop before the next tick sees it:
+// on 12 Dec a QNT short's 4% stop was crossed at 19:00 UTC but only closed at 21:04, -12.5% (-US$126) instead of about -US$41.
+// A real exchange stop order would have filled near the stop, so after a gap we replay the missed 1 m candles and fill there.
+// candles: oldest -> newest, [openTime, open, high, low, close]. Worst case first inside each candle (stop before take profit).
+// Returns { price, reason, at } for the first exit, or null.
+function stopReason(t) { return t.stopKind === 'trail' ? 'Trailing stop' : t.stopKind === 'breakeven' ? 'Break-even stop' : 'Stop loss'; }
+function replayGap(t, candles) {
+  const d = dirOf(t.side);
+  for (const c of candles || []) {
+    const [at, open, high, low, close] = c;
+    if (!(open > 0)) continue;
+    const gapWhy = checkExit(t, open);                       // opened beyond a level: fill at the open
+    if (gapWhy) return { price: open, reason: gapWhy, at };
+    const adverse = d > 0 ? low : high, fav = d > 0 ? high : low;
+    if (d * (adverse - t.stop) <= 0) return { price: t.stop, reason: stopReason(t), at };
+    const favWhy = checkExit(t, fav);                        // updates the best price and the trailing stop
+    if (favWhy === 'Take profit') return { price: t.takeProfit, reason: favWhy, at };
+    if (d * (close - t.stop) <= 0) return { price: t.stop, reason: stopReason(t), at };
+  }
   return null;
 }
 
@@ -218,6 +241,15 @@ function createLeverage({ getS, save, isLeader, syncFromDisk, key = 'lev' }) {
         const pm = Object.fromEntries(px.map(x => [x.symbol, +x.price]));
         for (const t of [...st.open]) {
           const p = pm[t.pair]; if (!(p > 0)) continue;
+          const since = t.lastAt || t.openedAt;
+          if (now - since > LEV.gapMs) {                     // server missed time: check the candles it didn't see
+            try {
+              const iv = now - since <= 16 * 3600e3 ? ['1m', 60e3] : ['5m', 300e3];
+              const rows = await bn('/api/v3/klines?symbol=' + t.pair + '&interval=' + iv[0] + '&startTime=' + (since - iv[1]) + '&limit=1000');
+              const hit = replayGap(t, rows.filter(k => k[0] + iv[1] > since).map(k => [k[0], +k[1], +k[2], +k[3], +k[4]]));
+              if (hit) { const at = Math.min(now, Math.max(since, hit.at)); accrueFunding(t, hit.price, at); t.lastPrice = hit.price; t.lastAt = at; t.gapFill = true; closePos(st, t, hit.price, hit.reason, at); continue; }
+            } catch (e) { console.warn('[lev] gap replay failed for ' + t.symbol, e.message); }
+          }
           accrueFunding(t, p, now); t.lastPrice = p; t.lastAt = now;
           const why = checkExit(t, p);
           if (why) closePos(st, t, p, why, now);
@@ -285,4 +317,4 @@ function createLeverage({ getS, save, isLeader, syncFromDisk, key = 'lev' }) {
   return { tick, summarise, get error() { return lastErr; } };
 }
 
-module.exports = { LEV, longAllowed, flipExit, liqPrice, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, tfSignal, trendOf, evaluate, pickUniverse, createLeverage };
+module.exports = { LEV, longAllowed, flipExit, liqPrice, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, replayGap, tfSignal, trendOf, evaluate, pickUniverse, createLeverage };
