@@ -294,6 +294,7 @@ function load(keepOnError) {
   // upgrades to saved data; a failure here must never wipe the saved trades
   try {
     retireRemovedStrategies(s, true);
+    for (const [k, st] of Object.entries(s.strategies)) { const n = dropDuplicateCloses(st); if (n) console.warn('[paper] removed ' + n + ' duplicate close(s) from ' + k); }
     for (const k of Object.keys(STRATS)) if (!s.strategies[k]) s.strategies[k] = { cash: START_BALANCE, open: [], closed: [], startedAt: Date.now() };
     // first load after the 21 Nov update: start cooldowns from stop-outs in the last 24 h
     for (const st of Object.values(s.strategies)) if (!st.cooldown) {
@@ -476,7 +477,13 @@ function pruneCooldowns(st, now = Date.now()) {
   for (const [k, v] of Object.entries(st.cooldown)) if (!(v > now)) delete st.cooldown[k];
 }
 
+// Closes a trade once. Two checks can race (the price check and the 15 min chart check both await network calls), and a
+// re-read from disk can swap in fresh objects, so find the live position by object or id and do nothing if it's already gone
+// (on 17 Dec a copy trade was closed twice and its proceeds were paid into cash twice).
 function closeTrade(st, t, price, reason) {
+  const live = st.open.find(x => x === t) || (t.id ? st.open.find(x => x.id === t.id) : null);
+  if (!live) return false;
+  t = live;
   const gross = t.qty * price;
   const proceeds = gross * (1 - COST);
   st.cash += proceeds;
@@ -485,6 +492,21 @@ function closeTrade(st, t, price, reason) {
   st.closed.unshift({ ...t, exitPrice: price, exitAt: Date.now(), proceeds, pnl, pnlPct: pnl / t.cost * 100, reason });
   if (st.closed.length > 500) st.closed.length = 500;
   noteCooldown(st, { token: t.token, symbol: t.symbol, reason }, pnl);
+  return true;
+}
+// One-off repair for trades closed twice before the guard above: keep the first close, drop the duplicate and take back
+// the cash it paid out. Safe to run on every load (does nothing once there are no duplicates).
+function dropDuplicateCloses(st) {
+  if (!st || !Array.isArray(st.closed)) return 0;
+  const seen = new Set(); let removed = 0;
+  for (let i = st.closed.length - 1; i >= 0; i--) { // oldest first (newest are at the front)
+    const c = st.closed[i];
+    if (!c || !c.id) continue;
+    const key = c.id + '|' + c.openedAt;
+    if (seen.has(key)) { st.cash -= c.proceeds || 0; st.closed.splice(i, 1); removed++; }
+    else seen.add(key);
+  }
+  return removed;
 }
 
 async function scan() {
@@ -715,6 +737,7 @@ module.exports._momentumExit = momentumExit; // used by tests
 module.exports._candleExit = candleExit; // used by tests
 module.exports._missingPriceExit = missingPriceExit; // used by tests
 module.exports._closeTrade = closeTrade; // used by tests
+module.exports._dropDuplicateCloses = dropDuplicateCloses; // used by tests
 module.exports._onCooldown = onCooldown; // used by tests
 module.exports._sharedBlocked = sharedBlocked; // used by tests
 module.exports._pruneCooldowns = pruneCooldowns; // used by tests

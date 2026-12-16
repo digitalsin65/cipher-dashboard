@@ -257,4 +257,27 @@ assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENF', 'FCOIN', nowB), fals
 assert.strictEqual(pt._sharedBlocked(SS, 'fresh', 'TOKENZ', 'ZCOIN', nowB), false, 'Fresh is not affected by the Trending pair');
 assert.strictEqual(pt._sharedBlocked(SS, 'copy', 'TOKENZ', 'ZCOIN', nowB), false, 'Copy is not affected');
 
+
+// Double close: a second check that finds the trade already closed does nothing (no second payout)
+{
+  const stD = { cash: 0, open: [], closed: [] };
+  const td = { ...trade(), id: 'copy-1-DUP', token: 'DUP1', symbol: 'DUP' };
+  stD.open.push(td);
+  assert.strictEqual(pt._closeTrade(stD, td, 1.0, 'Copied wallets sold (1 of 1)'), true);
+  const cashAfter = stD.cash;
+  assert.strictEqual(pt._closeTrade(stD, td, 1.0, 'Momentum broke down'), false, 'already closed: ignored');
+  assert.strictEqual(stD.closed.length, 1); near(stD.cash, cashAfter, 'cash paid once');
+  // a stale copy of the trade (after a re-read from disk) closes the live one by id
+  const live = { ...trade(), id: 'copy-2-LIVE', token: 'LIVE1', symbol: 'LIV' }; stD.open.push(live);
+  assert.strictEqual(pt._closeTrade(stD, { ...live }, 1.0, 'Stop loss'), true);
+  assert.strictEqual(stD.open.length, 0, 'live position removed');
+  // repair of an old double close: drop the newer duplicate and take its cash back
+  const dup = { id: 'X', openedAt: 5, proceeds: 49, pnl: -1 };
+  const stR = { cash: 100, open: [], closed: [{ ...dup, reason: 'Momentum broke down' }, { ...dup, reason: 'Copied wallets sold (1 of 1)' }, { id: 'Y', openedAt: 6, proceeds: 10 }] };
+  assert.strictEqual(pt._dropDuplicateCloses(stR), 1);
+  near(stR.cash, 51, 'duplicate payout taken back'); assert.strictEqual(stR.closed.length, 2);
+  assert.strictEqual(stR.closed[0].reason, 'Copied wallets sold (1 of 1)', 'first close kept');
+  assert.strictEqual(pt._dropDuplicateCloses(stR), 0, 'idempotent');
+}
+
 console.log('stops, chart exits and cooldowns: all tests passed');
