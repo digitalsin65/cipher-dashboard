@@ -4856,7 +4856,8 @@
         var j = await (await fetch('/api/global')).json(); if (!j.ok || !j.data) return;
         var d = j.data, el = document.getElementById('ov-mcap'), s = document.getElementById('ov-mcap-sub');
         if (!isFinite(d.total_market_cap) || !d.total_market_cap) return;
-        if (el) el.textContent = 'US' + mkUsd(d.total_market_cap);
+        var cap = d.total_market_cap;
+        if (el) el.textContent = cap >= 1e12 ? 'US$' + (cap / 1e12).toFixed(2) + 'T' : 'US' + mkUsd(cap);
         if (s) s.textContent = [isFinite(d.btc_dominance) && d.btc_dominance ? 'BTC dominance ' + Number(d.btc_dominance).toFixed(1) + '%' : '', d.total_volume_24h ? '24h volume US' + mkUsd(d.total_volume_24h) : ''].filter(Boolean).join(' · ');
       } catch (e) { console.warn('[CIPHER] global', e.message); }
     }
