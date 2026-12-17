@@ -55,13 +55,18 @@ const getCookie = (req, name) => {
   return m ? decodeURIComponent(m.slice(name.length + 1)) : '';
 };
 const secureFlag = (req) => (req.secure || req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : '';
-const loginPage = (msg) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CIPHER sign in</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090b10;color:#e8eaf0;font-family:system-ui,sans-serif}
-form{background:#10131b;border:1px solid #1e2330;border-radius:14px;padding:32px;width:300px;display:flex;flex-direction:column;gap:12px}
-h1{margin:0 0 8px;font-size:22px;letter-spacing:.15em;color:#00f5c4}input{background:#0b0e14;border:1px solid #2a3040;color:#e8eaf0;border-radius:8px;padding:10px 12px;font-size:14px}
-button{background:#00f5c4;color:#090b10;border:0;border-radius:8px;padding:11px;font-weight:600;font-size:14px;cursor:pointer}.m{color:#ff5c8a;font-size:13px;min-height:16px}</style></head>
-<body><form method="post" action="/login"><h1>CIPHER</h1><input name="username" placeholder="Username" autocomplete="username" required autofocus>
-<input name="password" type="password" placeholder="Password" autocomplete="current-password" required><div class="m">${msg || ''}</div><button>Sign in</button></form></body></html>`;
+const loginPage = (msg) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07090f"><title>CIPHER sign in</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 480px at 80% -10%,rgba(124,140,255,.14),transparent 60%),#07090f;color:#e7eaf3;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+form{background:#0f141f;border:1px solid rgba(148,163,184,.14);border-radius:18px;padding:32px 28px 28px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:2px}.brand svg{width:30px;height:30px}h1{margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;font-weight:700;letter-spacing:.22em;color:#e7eaf3}
+p{margin:0 0 10px;color:#a3acbf;font-size:13px}label{font-size:12px;font-weight:600;color:#a3acbf;margin-bottom:-6px}
+input{background:#0b0f18;border:1px solid rgba(148,163,184,.2);color:#e7eaf3;border-radius:10px;padding:12px 14px;font:inherit;font-size:16px;outline:none}input:focus{border-color:#7c8cff;box-shadow:0 0 0 3px rgba(124,140,255,.2)}
+button{margin-top:6px;background:#7c8cff;color:#0b0e1a;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 22px rgba(124,140,255,.25)}button:hover{background:#95a2ff}
+.m{color:#f6465d;font-size:13px;min-height:16px}.f{margin-top:4px;color:#7b8499;font-size:11.5px;text-align:center}</style></head>
+<body><form method="post" action="/login"><div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><polygon points="16,2 30,10 30,22 16,30 2,22 2,10" stroke="#7c8cff" stroke-width="1.5" fill="rgba(124,140,255,0.10)"/><polygon points="16,8 24,13 24,19 16,24 8,19 8,13" stroke="#7c8cff" stroke-width="1" fill="rgba(124,140,255,0.16)"/><circle cx="16" cy="16" r="3" fill="#7c8cff"/></svg><h1>CIPHER</h1></div><p>Sign in to your crypto dashboard.</p>
+<label for="u">Username</label><input id="u" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+<label for="p">Password</label><input id="p" name="password" type="password" placeholder="Password" autocomplete="current-password" required><div class="m">${msg || ''}</div><button>Sign in</button><div class="f">Paper trading only. No real trades.</div></form></body></html>`;
 
 app.get('/logout', (req, res) => {
   res.set('Set-Cookie', 'cipher_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + secureFlag(req));

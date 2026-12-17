@@ -4,29 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CIPHER — Crypto & NFT Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #090b10;
-    --bg2: #0e1118;
-    --bg3: #141821;
-    --card: #111620;
-    --card2: #181f2e;
-    --border: rgba(255,255,255,0.06);
-    --border2: rgba(255,255,255,0.1);
-    --cyan: #00f5c4;
-    --cyan2: #00c9a7;
-    --purple: #7b5ea7;
-    --pink: #e040fb;
-    --text: #e8eaf0;
-    --muted: #5a6070;
-    --muted2: #8892a4;
+    --bg: #07090f;
+    --bg2: #0c1019;
+    --bg3: #121826;
+    --card: #0f141f;
+    --card2: #161d2b;
+    --border: rgba(148,163,184,0.10);
+    --border2: rgba(148,163,184,0.20);
+    --cyan: #7c8cff;
+    --cyan2: #5b6cf0;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --text: #e7eaf3;
+    --muted: #7b8499;
+    --muted2: #a3acbf;
+    --up: #16c784;
+    --down: #f6465d;
+    --warn: #f5b544;
+    --accent-ink: #0b0e1a;
+    --radius: 14px;
   }
 
   body.light {
     --bg: #f4f6fa; --bg2: #eef1f6; --bg3: #e6eaf1; --card: #ffffff; --card2: #eef1f6;
     --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.14);
-    --cyan: #00a888; --cyan2: #008f74; --pink: #c2189b; --text: #151a24; --muted: #6b7385; --muted2: #4f5869;
+    --cyan: #4f5bd5; --cyan2: #3f4bc4; --pink: #c2189b; --text: #151a24; --muted: #667085; --muted2: #475467; --up: #0e9f6e; --down: #d92d45; --accent-ink: #ffffff;
   }
   body.light::before { opacity: 0.25; }
   body.light #view-breakout, body.light #view-breakout iframe { background: var(--bg); }
@@ -36,7 +41,7 @@
   body {
     background: var(--bg);
     color: var(--text);
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     overflow-x: hidden;
     min-height: 100vh;
   }
@@ -47,8 +52,8 @@
     position: fixed;
     inset: 0;
     background-image:
-      linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+      linear-gradient(rgba(124,140,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,140,255,0.03) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events: none;
     z-index: 0;
@@ -63,7 +68,7 @@
     z-index: 0;
     animation: drift 12s ease-in-out infinite alternate;
   }
-  .orb1 { width: 500px; height: 500px; background: rgba(0,245,196,0.06); top: -150px; right: 10%; }
+  .orb1 { width: 500px; height: 500px; background: rgba(124,140,255,0.06); top: -150px; right: 10%; }
   .orb2 { width: 400px; height: 400px; background: rgba(123,94,167,0.08); bottom: -100px; left: 5%; animation-delay: -4s; }
   .orb3 { width: 300px; height: 300px; background: rgba(224,64,251,0.05); top: 40%; left: 40%; animation-delay: -8s; }
 
@@ -84,7 +89,7 @@
   .sidebar {
     width: 220px;
     flex-shrink: 0;
-    background: rgba(14, 17, 24, 0.8);
+    background: rgba(12,16,25, 0.8);
     border-right: 1px solid var(--border);
     backdrop-filter: blur(20px);
     display: flex;
@@ -115,7 +120,7 @@
   }
 
   .logo-text {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 800;
     font-size: 18px;
     letter-spacing: 0.15em;
@@ -158,7 +163,7 @@
   }
 
   .nav-item.active {
-    background: rgba(0,245,196,0.08);
+    background: rgba(124,140,255,0.08);
     color: var(--cyan);
   }
 
@@ -184,7 +189,7 @@
 
   .badge {
     margin-left: auto;
-    background: rgba(0,245,196,0.15);
+    background: rgba(124,140,255,0.15);
     color: var(--cyan);
     font-size: 9px;
     padding: 2px 6px;
@@ -220,7 +225,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 13px;
     color: var(--bg);
@@ -235,13 +240,13 @@
     right: 1px;
     width: 8px;
     height: 8px;
-    background: #22c55e;
+    background: #16c784;
     border-radius: 50%;
     border: 2px solid var(--card2);
   }
 
   .user-info { flex: 1; min-width: 0; }
-  .user-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-name { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .user-role { font-size: 10px; color: var(--muted2); }
 
   /* Main */
@@ -261,7 +266,7 @@
     align-items: center;
     padding: 20px 28px;
     border-bottom: 1px solid var(--border);
-    background: rgba(9,11,16,0.9);
+    background: rgba(7,9,15,0.9);
     backdrop-filter: blur(20px);
     position: sticky;
     top: 0;
@@ -274,7 +279,7 @@
   }
 
   .greeting h1 {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 20px;
     color: var(--text);
@@ -299,8 +304,8 @@
   }
 
   .search-bar:focus-within {
-    border-color: rgba(0,245,196,0.3);
-    box-shadow: 0 0 0 3px rgba(0,245,196,0.05);
+    border-color: rgba(124,140,255,0.3);
+    box-shadow: 0 0 0 3px rgba(124,140,255,0.05);
   }
 
   .search-bar input {
@@ -308,7 +313,7 @@
     border: none;
     outline: none;
     color: var(--text);
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 12px;
     width: 100%;
   }
@@ -402,7 +407,7 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(0,245,196,0.3), transparent);
+    background: linear-gradient(90deg, transparent, rgba(124,140,255,0.3), transparent);
     opacity: 0;
     transition: opacity 0.3s;
   }
@@ -413,7 +418,7 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: rgba(0,245,196,0.08);
+    background: rgba(124,140,255,0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -425,7 +430,7 @@
   .stat-label { font-size: 10px; color: var(--muted2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
 
   .stat-value {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 26px;
     color: var(--text);
@@ -468,8 +473,8 @@
   }
 
   .donut-card.highlight {
-    background: linear-gradient(135deg, rgba(0,245,196,0.07), rgba(0,245,196,0.02));
-    border-color: rgba(0,245,196,0.18);
+    background: linear-gradient(135deg, rgba(124,140,255,0.07), rgba(124,140,255,0.02));
+    border-color: rgba(124,140,255,0.18);
   }
 
   .donut-header {
@@ -479,7 +484,7 @@
   }
 
   .donut-title {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-size: 13px;
     font-weight: 600;
     color: var(--text);
@@ -501,8 +506,8 @@
     gap: 3px;
   }
 
-  .trend-up { background: rgba(34,197,94,0.12); color: #22c55e; }
-  .trend-down { background: rgba(239,68,68,0.12); color: #ef4444; }
+  .trend-up { background: rgba(22,199,132,0.12); color: #16c784; }
+  .trend-down { background: rgba(246,70,93,0.12); color: #f6465d; }
 
   .donut-footer {
     display: flex;
@@ -511,7 +516,7 @@
   }
 
   .donut-amount {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 22px;
     color: var(--text);
@@ -531,7 +536,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 12px;
     color: var(--text);
@@ -556,7 +561,7 @@
   }
 
   .panel-title {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     font-size: 13px;
     color: var(--text);
@@ -567,7 +572,7 @@
   }
 
   .panel-title span {
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 10px;
     color: var(--cyan);
     cursor: pointer;
@@ -598,13 +603,13 @@
   }
 
   .rev-info { flex: 1; }
-  .rev-name { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; color: var(--text); }
+  .rev-name { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: var(--text); }
   .rev-sub { font-size: 10px; color: var(--muted2); margin-top: 1px; }
   .rev-val { text-align: right; }
-  .rev-amount { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); }
+  .rev-amount { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); }
   .rev-change { font-size: 10px; }
-  .pos { color: #22c55e; }
-  .neg { color: #ef4444; }
+  .pos { color: #16c784; }
+  .neg { color: #f6465d; }
 
   /* Bar chart */
   .bar-chart {
@@ -653,7 +658,7 @@
   }
 
   .nft-card:hover {
-    border-color: rgba(0,245,196,0.3);
+    border-color: rgba(124,140,255,0.3);
     transform: translateY(-3px);
     box-shadow: 0 10px 30px rgba(0,0,0,0.4);
   }
@@ -669,12 +674,12 @@
   }
 
   .nft-info { padding: 8px; }
-  .nft-name { font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nft-name { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 10px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nft-price { font-size: 9px; color: var(--cyan); margin-top: 2px; }
 
   /* Ticker */
   .ticker-bar {
-    background: linear-gradient(rgba(0,245,196,0.04), rgba(0,245,196,0.04)), var(--bg);
+    background: linear-gradient(rgba(124,140,255,0.04), rgba(124,140,255,0.04)), var(--bg);
     border-top: 1px solid var(--border);
     overflow: hidden;
     height: 32px;
@@ -705,8 +710,8 @@
 
   .ticker-sym { color: var(--cyan); font-weight: 500; }
   .ticker-price { color: var(--text); }
-  .ticker-bar .pos { color: #22c55e; }
-  .ticker-bar .neg { color: #ef4444; }
+  .ticker-bar .pos { color: #16c784; }
+  .ticker-bar .neg { color: #f6465d; }
 
   @keyframes scroll {
     from { transform: translateX(0); }
@@ -714,8 +719,8 @@
   }
 
   @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 0 20px rgba(0,245,196,0.1); }
-    50% { box-shadow: 0 0 40px rgba(0,245,196,0.25); }
+    0%, 100% { box-shadow: 0 0 20px rgba(124,140,255,0.1); }
+    50% { box-shadow: 0 0 40px rgba(124,140,255,0.25); }
   }
 
   .pill-btn {
@@ -724,7 +729,7 @@
     gap: 6px;
     padding: 7px 14px;
     border-radius: 8px;
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 11px;
     cursor: pointer;
     border: 1px solid transparent;
@@ -782,7 +787,7 @@
   #view-settings { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: auto; padding: 24px 28px 80px; }
   #view-settings.active { display: flex; }
   .st-sec { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
-  .st-sec h3 { font-family: 'Syne', sans-serif; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .st-sec h3 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 15px; color: var(--text); margin-bottom: 4px; }
   .st-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--text); }
   .st-row input[type=text], .st-row select { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
   .st-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -808,12 +813,12 @@
   .wl-cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
   .wl-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-width: 200px; flex: 1; }
   .wl-card .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-  .wl-card .val { color: var(--text); font-family: 'Syne', sans-serif; font-size: 24px; margin-top: 6px; }
+  .wl-card .val { color: var(--text); font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 24px; margin-top: 6px; }
   .wl-btn { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
   .wl-bar { height: 6px; background: var(--card2); border-radius: 3px; width: 90px; display: inline-block; vertical-align: middle; margin-left: 8px; overflow: hidden; }
   .wl-bar span { display: block; height: 100%; background: var(--cyan); }
   .mk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
-  .mk-head h2 { font-family: 'Syne', sans-serif; font-size: 22px; color: var(--text); margin: 0; }
+  .mk-head h2 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 22px; color: var(--text); margin: 0; }
   .mk-sub { color: var(--muted); font-size: 12px; }
   .mk-search { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 12px; font-size: 13px; width: 220px; }
   .mk-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -830,7 +835,7 @@
   .fav-star { cursor:pointer; color:var(--muted); font-size:15px; padding:0 6px 0 0; user-select:none; }
   .fav-star.on { color:#f5c542; }
   #fav-body .mk-row { cursor:pointer; }
-  .mk-up { color: #22c55e; } .mk-down { color: #ef4444; }
+  .mk-up { color: #16c784; } .mk-down { color: #f6465d; }
   #view-breakout iframe {
     flex: 1;
     width: 100%;
@@ -845,7 +850,7 @@
       z-index: 120;
       transform: translateX(-100%);
       transition: transform 0.28s cubic-bezier(0.16,1,0.3,1);
-      background: rgba(14, 17, 24, 0.98);
+      background: rgba(12,16,25, 0.98);
       height: 100vh; height: 100dvh;
       overflow-y: auto;
     }
@@ -932,7 +937,7 @@
   /* Latest crypto news (Overview > News tab) */
   .crypto-news { margin: 0; }
   .crypto-news-head { display: inline-flex; align-items: center; gap: 12px; }
-  #crypto-news-updated { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+  #crypto-news-updated { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; color: var(--muted); text-transform: none; letter-spacing: 0; }
   .crypto-news-desc { margin-top: 5px; font-size: 12px; line-height: 1.5; color: var(--muted2); }
   .crypto-news-item {
     display: block;
@@ -944,7 +949,7 @@
   .crypto-news-item:last-child { border-bottom: none; }
   .crypto-news-item:hover .crypto-news-title { color: var(--cyan); }
   .crypto-news-title {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-size: 15px;
     font-weight: 600;
     color: var(--text);
@@ -976,7 +981,7 @@
   a.crypto-news-source {
     color: var(--cyan);
     text-decoration: none;
-    font-family: 'DM Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 10px;
   }
   a.crypto-news-source:hover { text-decoration: underline; }
@@ -992,7 +997,7 @@
   #view-analyze.active { display: flex; }
   .an-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .an-pick input { width: 160px; text-transform: uppercase; }
-  .an-pick button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border, rgba(255,255,255,.1)); background: rgba(0,245,196,.1); color: var(--cyan); cursor: pointer; font: inherit; }
+  .an-pick button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border, rgba(255,255,255,.1)); background: rgba(124,140,255,.1); color: var(--cyan); cursor: pointer; font: inherit; }
   .an-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .an-quick button { padding: 4px 10px; font-size: 11px; background: transparent; color: var(--muted2, #888); border: 1px solid rgba(128,128,128,.3); border-radius: 6px; cursor: pointer; font-family: inherit; }
   .an-top { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.3fr); gap: 16px; margin-top: 16px; }
@@ -1001,23 +1006,23 @@
   .an-coin small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
   .an-cg { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--muted2, #aaa); text-decoration: none; border-bottom: 1px dotted rgba(128,128,128,.5); }
   .an-cg:hover { color: var(--cyan); border-bottom-color: var(--cyan); }
-  .an-price { font-size: 18px; margin-top: 6px; font-family: 'DM Mono', monospace; }
+  .an-price { font-size: 18px; margin-top: 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
   .an-overall { display: flex; align-items: baseline; gap: 12px; margin-top: 16px; }
-  .an-overall .num { font-size: 48px; font-weight: 800; font-family: 'DM Mono', monospace; }
+  .an-overall .num { font-size: 48px; font-weight: 800; font-family: 'JetBrains Mono', ui-monospace, monospace; }
   .an-label { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; }
   .an-radar { display: flex; justify-content: center; align-items: center; }
   .an-radar svg { width: 100%; max-width: 340px; height: auto; }
   .an-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
   .an-card h4 { margin: 0; font-size: 13px; color: var(--muted2, #aaa); text-transform: uppercase; letter-spacing: .06em; }
-  .an-card .sc { font-size: 28px; font-weight: 800; font-family: 'DM Mono', monospace; margin: 6px 0; }
+  .an-card .sc { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', ui-monospace, monospace; margin: 6px 0; }
   .an-card .na { font-size: 13px; color: var(--muted); margin: 10px 0; }
   .an-card input[type=range] { width: 100%; accent-color: var(--cyan); }
   .an-w { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
   .an-card ul { list-style: none; padding: 0; margin: 10px 0 0; font-size: 12px; line-height: 1.45; }
   .an-card li { padding: 3px 0 3px 16px; position: relative; color: var(--muted2, #bbb); }
   .an-card li::before { content: '•'; position: absolute; left: 2px; color: var(--muted); }
-  .an-card li.up::before { content: '▲'; color: #22c55e; font-size: 9px; top: 6px; }
-  .an-card li.down::before { content: '▼'; color: #ef4444; font-size: 9px; top: 6px; }
+  .an-card li.up::before { content: '▲'; color: #16c784; font-size: 9px; top: 6px; }
+  .an-card li.down::before { content: '▼'; color: #f6465d; font-size: 9px; top: 6px; }
   .an-disc { font-size: 11px; color: var(--muted); margin-top: 16px; }
   .an-msg { color: var(--muted); padding: 30px 0; text-align: center; }
   @media (max-width: 1000px) { .an-cards { grid-template-columns: repeat(2, 1fr); } }
@@ -1034,85 +1039,85 @@
   .pt-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
   .pt-card.pt-off { opacity: .6; }
   .pt-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 6px; font-family: inherit; font-size: 11px; font-weight: 600; vertical-align: middle; color: var(--muted); border: 1px solid var(--border); }
-  .pt-card h3 { margin: 0 0 4px; font-family: 'Syne', sans-serif; font-size: 17px; color: var(--text); }
+  .pt-card h3 { margin: 0 0 4px; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 17px; color: var(--text); }
   .pt-rule { font-size: 11px; color: var(--muted); line-height: 1.4; }
-  .pt-eq { font-size: 30px; font-weight: 800; font-family: 'DM Mono', monospace; margin-top: 12px; }
+  .pt-eq { font-size: 30px; font-weight: 800; font-family: 'JetBrains Mono', ui-monospace, monospace; margin-top: 12px; }
   .pt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; font-size: 12px; }
   .pt-stats div { color: var(--muted); }
-  .pt-stats b { display: block; color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; margin-top: 2px; }
+  .pt-stats b { display: block; color: var(--text); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; margin-top: 2px; }
   .pt-h { margin: 22px 0 8px; font-size: 13px; color: var(--muted2, #aaa); text-transform: uppercase; letter-spacing: .06em; }
   .pt-seg { display: flex; gap: 6px; margin: 22px 0 0; flex-wrap: wrap; }
   .pt-seg button { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted2, #aaa); cursor: pointer; font: inherit; font-size: 12px; }
-  .pt-seg button.on { background: rgba(0,245,196,.1); color: var(--cyan); border-color: rgba(0,245,196,.4); }
-  .pt-up { color: #22c55e; } .pt-down { color: #ef4444; }
+  .pt-seg button.on { background: rgba(124,140,255,.1); color: var(--cyan); border-color: rgba(124,140,255,.4); }
+  .pt-up { color: #16c784; } .pt-down { color: #f6465d; }
   .pt-tok a { color: var(--text); text-decoration: none; font-weight: 600; } .pt-tok a:hover { color: var(--cyan); }
   .pt-tok small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
   .pt-empty { color: var(--muted); padding: 18px; text-align: center; font-size: 13px; }
-  .pt-reset { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(239,68,68,.4); background: transparent; color: #ef4444; cursor: pointer; font: inherit; font-size: 12px; }
+  .pt-reset { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(246,70,93,.4); background: transparent; color: #f6465d; cursor: pointer; font: inherit; font-size: 12px; }
   @media (max-width: 800px) { .pt-cards { grid-template-columns: 1fr; } }
   @media (max-width: 640px) { #view-paper { padding: 66px 12px 80px; } .pt-stats { grid-template-columns: repeat(2, 1fr); } .pt-eq { font-size: 26px; } }
   /* ── My leverage (manual paper leverage account) ── */
   .pt-tabs { display: flex; gap: 6px; margin: 0 0 16px; }
   .pt-tabs button { padding: 8px 16px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: var(--muted2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
-  .pt-tabs button.on { background: rgba(0,245,196,.1); color: var(--cyan); border-color: rgba(0,245,196,.4); }
+  .pt-tabs button.on { background: rgba(124,140,255,.1); color: var(--cyan); border-color: rgba(124,140,255,.4); }
   .ml-grid { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; margin-top: 16px; }
   .ml-grid > * { min-width: 0; }
   .ml-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .ml-card h3 { margin: 0 0 12px; font-family: 'Syne', sans-serif; font-size: 16px; color: var(--text); }
+  .ml-card h3 { margin: 0 0 12px; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 16px; color: var(--text); }
   .ml-acct { display: grid; grid-template-columns: 1.4fr repeat(5, 1fr); gap: 12px; align-items: end; }
   .ml-acct small { color: var(--muted); font-size: 11px; }
   .ml-acct div { color: var(--muted); font-size: 12px; }
-  .ml-acct b { display: block; color: var(--text); font-family: 'DM Mono', monospace; font-size: 15px; margin-top: 2px; }
+  .ml-acct b { display: block; color: var(--text); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; margin-top: 2px; }
   .ml-acct .ml-big b { font-size: 26px; font-weight: 800; }
   .ml-lbl { display: block; color: var(--muted2); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
   .ml-in { width: 100%; box-sizing: border-box; background: var(--card2); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; }
-  .ml-in:focus { outline: none; border-color: rgba(0,245,196,.5); }
+  .ml-in:focus { outline: none; border-color: rgba(124,140,255,.5); }
   .ml-coin { position: relative; }
   .ml-drop { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); max-height: 260px; overflow-y: auto; background: var(--card2); border: 1px solid var(--border2); border-radius: 10px; z-index: 30; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
   .ml-drop.open { display: block; }
   .ml-drop div { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; cursor: pointer; font-size: 13px; color: var(--text); }
-  .ml-drop div:hover, .ml-drop div.hl { background: rgba(0,245,196,.08); }
-  .ml-drop small { color: var(--muted); font-family: 'DM Mono', monospace; }
-  .ml-sel { margin-top: 6px; min-height: 15px; font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .ml-drop div:hover, .ml-drop div.hl { background: rgba(124,140,255,.08); }
+  .ml-drop small { color: var(--muted); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .ml-sel { margin-top: 6px; min-height: 15px; font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', ui-monospace, monospace; }
   .ml-side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ml-side button { padding: 11px; border-radius: 9px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .ml-side button.long.on { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.6); color: #22c55e; }
-  .ml-side button.short.on { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.6); color: #ef4444; }
+  .ml-side button.long.on { background: rgba(22,199,132,.15); border-color: rgba(22,199,132,.6); color: #16c784; }
+  .ml-side button.short.on { background: rgba(246,70,93,.15); border-color: rgba(246,70,93,.6); color: #f6465d; }
   .ml-row { display: flex; gap: 6px; align-items: center; }
   .ml-row .ml-in { flex: 1; min-width: 0; }
   .ml-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .ml-chips button, .ml-unit { padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font: inherit; font-size: 12px; cursor: pointer; }
-  .ml-chips button.on { color: var(--cyan); border-color: rgba(0,245,196,.45); background: rgba(0,245,196,.08); }
+  .ml-chips button.on { color: var(--cyan); border-color: rgba(124,140,255,.45); background: rgba(124,140,255,.08); }
   .ml-unit { min-width: 44px; padding: 10px 8px; font-weight: 600; }
-  .ml-levv { font-family: 'DM Mono', monospace; color: var(--cyan); font-weight: 700; font-size: 16px; min-width: 42px; text-align: right; }
-  input[type=range].ml-range { flex: 1; accent-color: #00f5c4; }
+  .ml-levv { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--cyan); font-weight: 700; font-size: 16px; min-width: 42px; text-align: right; }
+  input[type=range].ml-range { flex: 1; accent-color: #7c8cff; }
   .ml-tpsl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ml-sum { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 12px; color: var(--muted); }
-  .ml-sum b { color: var(--text); font-family: 'DM Mono', monospace; font-weight: 500; text-align: right; }
-  .ml-go { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: #08110c; background: #22c55e; }
-  .ml-go.short { background: #ef4444; color: #fff; }
+  .ml-sum b { color: var(--text); font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; text-align: right; }
+  .ml-go { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: #08110c; background: #16c784; }
+  .ml-go.short { background: #f6465d; color: #fff; }
   .ml-go:disabled { opacity: .5; cursor: default; }
   .ml-msg { min-height: 16px; margin-top: 8px; font-size: 12px; }
-  .ml-msg.err { color: #ef4444; } .ml-msg.ok { color: #22c55e; }
+  .ml-msg.err { color: #f6465d; } .ml-msg.ok { color: #16c784; }
   .ml-pos { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; background: var(--card2); }
   .ml-pos:first-child { margin-top: 0; }
   .ml-pos-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ml-pos-h .t { font-weight: 700; font-size: 15px; color: var(--text); }
   .ml-pos-h .t a { color: inherit; text-decoration: none; }
   .ml-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .ml-tag.long { background: rgba(34,197,94,.15); color: #22c55e; } .ml-tag.short { background: rgba(239,68,68,.15); color: #ef4444; }
-  .ml-pnl { font-family: 'DM Mono', monospace; font-weight: 700; font-size: 16px; text-align: right; }
+  .ml-tag.long { background: rgba(22,199,132,.15); color: #16c784; } .ml-tag.short { background: rgba(246,70,93,.15); color: #f6465d; }
+  .ml-pnl { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 16px; text-align: right; }
   .ml-pos-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
-  .ml-pos-g b { display: block; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; margin-top: 1px; }
+  .ml-pos-g b { display: block; color: var(--text); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500; margin-top: 1px; }
   .ml-acts { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
   .ml-acts button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font: inherit; font-size: 12px; cursor: pointer; }
-  .ml-acts button.all { border-color: rgba(239,68,68,.45); color: #ef4444; font-weight: 600; }
+  .ml-acts button.all { border-color: rgba(246,70,93,.45); color: #f6465d; font-weight: 600; }
   .ml-asset { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border: 1px solid var(--border2); border-radius: 10px; margin-bottom: 14px; }
   .ml-asset button { padding: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .ml-asset button.on { background: rgba(0,245,196,.12); color: var(--cyan); }
+  .ml-asset button.on { background: rgba(124,140,255,.12); color: var(--cyan); }
   .ml-grp { cursor: default !important; color: var(--muted) !important; font-size: 10px !important; text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px 4px !important; background: transparent !important; }
   .ml-mkt { margin-top: 6px; font-size: 12px; line-height: 1.4; padding: 7px 10px; border-radius: 8px; }
-  .ml-mkt.open { color: #22c55e; background: rgba(34,197,94,.08); } .ml-mkt.shut { color: #f5a524; background: rgba(245,165,36,.08); }
+  .ml-mkt.open { color: #16c784; background: rgba(22,199,132,.08); } .ml-mkt.shut { color: #f5a524; background: rgba(245,165,36,.08); }
   .ml-closed { margin-top: 10px; font-size: 11px; color: #f5a524; line-height: 1.4; }
   .ml-tag.ml-kind { background: transparent; border: 1px solid var(--border2); color: var(--muted2); font-weight: 600; font-size: 10px; }
   .ml-acts button:disabled { opacity: .4; cursor: default; }
@@ -1133,13 +1138,166 @@
     .mk-table.ml-hist { display: table; }
     .ml-in { font-size: 16px; } /* stops iPhone zooming into inputs */
   }
+
+  /* ════════════════════════════════════════════════════════════════
+     CIPHER theme, Dec 2026 redesign: midnight surfaces, one indigo accent,
+     green and red kept only for profit and loss, Inter for text,
+     Space Grotesk for figures, tabular numbers, phone-first spacing.
+     Own CSS; ideas from open-source dashboards (see README).
+     ════════════════════════════════════════════════════════════════ */
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-feature-settings: 'cv11' 1, 'ss01' 1;
+    font-variant-numeric: tabular-nums;
+    background: radial-gradient(1100px 520px at 85% -12%, rgba(124,140,255,0.10), transparent 62%), var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.light { background: var(--bg); }
+  body::before, .orb { display: none !important; }
+  ::selection { background: rgba(124,140,255,0.35); }
+  a { color: var(--cyan); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  /* Sidebar */
+  .sidebar { background: var(--bg2); border-right: 1px solid var(--border); }
+  .logo-text { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 700; letter-spacing: 0.22em; color: var(--text); background: none; -webkit-text-fill-color: currentColor; }
+  .nav-label { font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; color: var(--muted); }
+  .nav-item { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 500; color: var(--muted2); border-radius: 10px; }
+  .nav-item:hover { background: rgba(148,163,184,0.07); color: var(--text); }
+  .nav-item.active { background: rgba(124,140,255,0.13); color: var(--text); }
+  .nav-item.active svg { color: var(--cyan); }
+  .nav-item.active::before { background: var(--cyan); box-shadow: none; }
+  .nav-item .badge { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9.5px; background: rgba(124,140,255,0.14); color: var(--cyan); border: 0; border-radius: 999px; }
+  .nav-item .badge:empty { display: none; }
+  .user-card { background: var(--card); border-color: var(--border); border-radius: 12px; }
+  .avatar { background: linear-gradient(135deg, #7c8cff, #a78bfa); color: #0b0e1a; font-family: 'Inter', sans-serif; font-weight: 700; }
+  .user-name { font-family: 'Inter', sans-serif; font-weight: 600; }
+  .user-role { color: var(--muted2); }
+
+  /* Header */
+  .header { background: rgba(7,9,15,0.78); border-bottom: 1px solid var(--border); }
+  body.light .header { background: rgba(244,246,250,0.85); }
+  .greeting h1 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+  .greeting p { font-family: 'Inter', sans-serif; color: var(--muted2); font-size: 12px; }
+  .search-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .search-bar:focus-within { border-color: rgba(124,140,255,0.6); box-shadow: 0 0 0 3px rgba(124,140,255,0.15); }
+  .search-bar input { font-family: 'Inter', sans-serif; }
+  .search-bar input::-webkit-search-cancel-button { display: none; }
+  .icon-btn { background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--muted2); }
+  .icon-btn:hover { color: var(--text); border-color: var(--border2); }
+
+  /* Buttons */
+  .pill-btn { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 12.5px; border-radius: 10px; letter-spacing: 0; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .pill-btn.primary { background: var(--cyan); color: var(--accent-ink); border-color: transparent; box-shadow: 0 6px 18px rgba(124,140,255,0.22); }
+  .pill-btn.primary:hover { background: #95a2ff; }
+  .pill-btn.ghost { background: transparent; border: 1px solid var(--border2); color: var(--muted2); }
+  .pill-btn.ghost:hover { border-color: var(--cyan); color: var(--text); }
+  .panel-link { color: var(--cyan); text-decoration: none; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  .panel-link:hover { text-decoration: underline; }
+
+  /* Cards */
+  .panel, .stat-card, .donut-card, .wl-card, .st-sec, .pt-card, .an-box, .mk-table {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 28px rgba(0,0,0,0.22);
+  }
+  body.light .panel, body.light .stat-card, body.light .donut-card, body.light .wl-card, body.light .st-sec, body.light .pt-card, body.light .an-box, body.light .mk-table { box-shadow: 0 1px 2px rgba(16,24,40,0.06); }
+  .stat-card::after { display: none; }
+  .stat-card:hover, .donut-card:hover { border-color: var(--border2); transform: none; box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 28px rgba(0,0,0,0.22); }
+  .donut-card.highlight { background: linear-gradient(160deg, rgba(124,140,255,0.10), rgba(124,140,255,0) 55%), var(--card); border-color: rgba(124,140,255,0.28); box-shadow: 0 10px 28px rgba(0,0,0,0.22); animation: none; }
+  .stat-icon { background: rgba(124,140,255,0.12); color: var(--cyan); border: 0; border-radius: 10px; }
+  .stat-label, .wl-card .lbl { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted2); }
+  .stat-value, .donut-amount, .wl-card .val, .pt-eq, .rev-amount { font-family: 'Space Grotesk', 'Inter', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .stat-sub { font-family: 'Inter', sans-serif; font-size: 12px; color: var(--muted2); }
+  .donut-title, .rev-name { font-family: 'Inter', sans-serif; font-weight: 600; }
+  .donut-subtitle, .rev-sub { color: var(--muted2); }
+  .donut-pct { font-family: 'Inter', sans-serif; font-weight: 600; }
+  .panel-title { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--text); }
+  .panel-title span { font-family: 'Inter', sans-serif; }
+  .trend-badge { font-family: 'Inter', sans-serif; font-weight: 600; border-radius: 999px; }
+  .trend-badge:empty { display: none; }
+  @media (min-width: 1200px) { .right-col { width: 280px; } }
+  .trend-up { background: rgba(22,199,132,0.12); color: var(--up); }
+  .trend-down { background: rgba(246,70,93,0.12); color: var(--down); }
+  .pos, .pt-up { color: var(--up); }
+  .neg, .pt-down { color: var(--down); }
+  .rev-item:hover { padding-left: 0; }
+  .rev-icon { border-radius: 10px; }
+
+  /* Overview tabs */
+  .filter-row .pill-btn { border-radius: 999px; }
+  .nft-tab { font-family: 'Inter', sans-serif; border-radius: 999px; }
+  .nft-tab.active { background: rgba(124,140,255,0.14); color: var(--text); border-color: rgba(124,140,255,0.4); }
+
+  /* Paper bots panel on Overview */
+  .ov-bots-total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 2px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; font-size: 12px; color: var(--muted2); }
+  .ov-bots-total b { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 18px; color: var(--text); }
+  .ov-bot { display: grid; grid-template-columns: 1fr auto 56px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .ov-bot:last-child { border-bottom: 0; }
+  .ov-bot .n { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ov-bot .v { color: var(--muted2); font-variant-numeric: tabular-nums; }
+  .ov-bot .p { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ov-bot.off { opacity: 0.55; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .ov-bots-empty { color: var(--muted2); font-size: 12px; padding: 8px 0; }
+
+  /* Tables */
+  .mk-table { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  .mk-table th { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: var(--muted2); letter-spacing: 0.05em; background: var(--bg3); border-bottom: 1px solid var(--border); }
+  .mk-table td { font-variant-numeric: tabular-nums; }
+  .mk-table tbody tr:hover, .mk-table tbody tr:hover td { background: rgba(124,140,255,0.05); }
+  .mk-head h2, .st-sec h3, .pt-card h3, .wl-card .val, .an-coin { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+  .mk-sub { color: var(--muted2); }
+  .hs-tab, .wl-btn { font-family: 'Inter', sans-serif; border-radius: 10px; }
+  .hs-tab.on { background: rgba(124,140,255,0.12); border-color: rgba(124,140,255,0.5); }
+  input, select, textarea, button { font-family: inherit; }
+
+  /* Ticker */
+  .ticker-bar { background: rgba(7,9,15,0.92); backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
+  body.light .ticker-bar { background: rgba(255,255,255,0.92); }
+  .ticker-item { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .ticker-sym { color: var(--muted2); font-weight: 600; }
+
+  /* Phone bottom navigation */
+  .bnav { display: none; }
+  @media (max-width: 900px) {
+    body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    .bnav {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+      height: calc(62px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom);
+      background: rgba(12,16,25,0.96); backdrop-filter: blur(16px); border-top: 1px solid var(--border);
+    }
+    body.light .bnav { background: rgba(255,255,255,0.96); }
+    .bnav button, .bnav a {
+      flex: 1; background: none; border: 0; color: var(--muted2); text-decoration: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font: 500 10.5px 'Inter', sans-serif; min-height: 48px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .bnav svg { width: 21px; height: 21px; }
+    .bnav .on { color: var(--cyan); }
+    .ticker-bar { bottom: calc(62px + env(safe-area-inset-bottom)); height: 30px; }
+    #toast-container { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
+    #view-breakout iframe { height: calc(100vh - 66px - 100px); height: calc(100dvh - 66px - 100px); }
+    .nav-toggle { background: var(--card); border-color: var(--border); border-radius: 12px; }
+    .header { background: rgba(7,9,15,0.9); }
+    .greeting h1 { font-size: 19px; }
+    .content { padding: 14px 12px 24px; gap: 14px; }
+    .center-col { gap: 14px; }
+    .stat-card, .donut-card { padding: 14px; }
+    .stat-value { font-size: 21px; }
+    .panel { padding: 14px; }
+    .filter-row { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-row .pill-btn { flex-shrink: 0; }
+    .header-actions .pill-btn { font-size: 12px; }
+  }
+
 </style>
 </head>
 <body>
-
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-<div class="orb orb3"></div>
 
 <div class="app">
 <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleNav()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -1149,9 +1307,9 @@
     <div class="logo">
       <div class="logo-icon">
         <svg viewBox="0 0 32 32" fill="none">
-          <polygon points="16,2 30,10 30,22 16,30 2,22 2,10" stroke="#00f5c4" stroke-width="1.5" fill="rgba(0,245,196,0.08)"/>
-          <polygon points="16,8 24,13 24,19 16,24 8,19 8,13" stroke="#00f5c4" stroke-width="1" fill="rgba(0,245,196,0.12)"/>
-          <circle cx="16" cy="16" r="3" fill="#00f5c4"/>
+          <polygon points="16,2 30,10 30,22 16,30 2,22 2,10" stroke="#7c8cff" stroke-width="1.5" fill="rgba(124,140,255,0.08)"/>
+          <polygon points="16,8 24,13 24,19 16,24 8,19 8,13" stroke="#7c8cff" stroke-width="1" fill="rgba(124,140,255,0.12)"/>
+          <circle cx="16" cy="16" r="3" fill="#7c8cff"/>
         </svg>
       </div>
       <span class="logo-text">CIPHER</span>
@@ -1192,7 +1350,7 @@
       <a class="nav-item" href="#" id="nav-alerts" onclick="openAlerts(); return false;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         Alerts
-        <span class="badge" id="alert-count-badge">3</span>
+        <span class="badge" id="alert-count-badge"></span>
       </a>
 
       <div class="nav-label">Tools</div>
@@ -1216,12 +1374,12 @@
         <a href="/logout" class="um-danger">Log out</a>
       </div>
       <div class="user-card" onclick="toggleUserMenu()" title="Account" style="cursor:pointer">
-        <div class="avatar">DM</div>
+        <div class="avatar">MG</div>
         <div class="user-info">
           <div class="user-name">Mike Gio</div>
-          <div class="user-role">Pro Trader</div>
+          <div class="user-role">Paper money only</div>
         </div>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a6070" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7b8499" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
       </div>
     </div>
   </aside>
@@ -1229,52 +1387,25 @@
   <!-- Main -->
   <div class="main">
     <div id="view-overview">
-    <!-- Ticker moved to bottom (see end of body) -->
-    <!-- <div class="ticker-bar"> placeholder -->
-    <div style="display:none">
-      <div class="ticker-inner">
-        <!-- Repeated for seamless loop -->
-        <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-price">$67,482.10</span><span class="pos">+2.4%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-price">$3,891.45</span><span class="pos">+1.8%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">SOL</span><span class="ticker-price">$184.22</span><span class="pos">+5.2%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">MATIC</span><span class="ticker-price">$0.892</span><span class="neg">-0.6%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">AVAX</span><span class="ticker-price">$38.11</span><span class="pos">+3.1%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">LINK</span><span class="ticker-price">$14.78</span><span class="pos">+1.2%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">DOT</span><span class="ticker-price">$8.24</span><span class="neg">-1.3%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">ADA</span><span class="ticker-price">$0.614</span><span class="neg">-0.9%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">DOGE</span><span class="ticker-price">$0.1124</span><span class="pos">+4.7%</span></span>
-        <!-- Duplicate -->
-        <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-price">$67,482.10</span><span class="pos">+2.4%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-price">$3,891.45</span><span class="pos">+1.8%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">SOL</span><span class="ticker-price">$184.22</span><span class="pos">+5.2%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">MATIC</span><span class="ticker-price">$0.892</span><span class="neg">-0.6%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">AVAX</span><span class="ticker-price">$38.11</span><span class="pos">+3.1%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">LINK</span><span class="ticker-price">$14.78</span><span class="pos">+1.2%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">DOT</span><span class="ticker-price">$8.24</span><span class="neg">-1.3%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">ADA</span><span class="ticker-price">$0.614</span><span class="neg">-0.9%</span></span>
-        <span class="ticker-item"><span class="ticker-sym">DOGE</span><span class="ticker-price">$0.1124</span><span class="pos">+4.7%</span></span>
-      </div>
-    </div>
-
     <!-- Header -->
     <div class="header">
       <div class="greeting">
         <h1>Hello, Mike 👋</h1>
-        <p>Your portfolio is up <span style="color:#22c55e">+12.4%</span> this week &nbsp;·&nbsp; <span id="last-refresh" style="color:var(--muted);font-size:10px;">Connecting to API…</span></p>
+        <p><span id="greet-change"></span><span id="last-refresh" style="color:var(--muted);font-size:10px;">Connecting to API…</span></p>
       </div>
       <div class="search-bar">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" placeholder="Search tokens, NFTs…">
+        <input type="search" id="top-search" placeholder="Analyze a coin, e.g. BTC" aria-label="Analyze a coin" autocomplete="off" enterkeyhint="go">
       </div>
       <div class="header-actions">
         <div class="icon-btn" onclick="openAlerts()" title="Price Alerts" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="notif-dot" id="header-notif-dot"></span>
         </div>
-        <div class="icon-btn">
+        <div class="icon-btn" onclick="showView('settings')" title="Settings and account" role="button" tabindex="0">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
         </div>
-        <button class="pill-btn primary">+ Deposit</button>
+        <button type="button" class="pill-btn primary" onclick="openHoldings()">Edit holdings</button>
       </div>
     </div>
 
@@ -1318,23 +1449,23 @@
             </div>
             <div class="stat-label">Portfolio Value</div>
             <div class="stat-value">$84.2k</div>
-            <div class="stat-sub" style="color:#22c55e">▲ +$9,840 today</div>
+            <div class="stat-sub" id="ov-port-sub">—</div>
           </div>
           <div class="stat-card">
             <div class="stat-icon" style="background:rgba(123,94,167,0.1); color:var(--purple)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             </div>
             <div class="stat-label">NFT Holdings</div>
-            <div class="stat-value">47</div>
-            <div class="stat-sub">Floor: <span style="color:var(--cyan)">12.4 ETH</span></div>
+            <div class="stat-value" id="ov-nft-count">—</div>
+            <div class="stat-sub" id="ov-nft-sub">Loading wallet…</div>
           </div>
           <div class="stat-card">
             <div class="stat-icon" style="background:rgba(224,64,251,0.1); color:var(--pink)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>
-            <div class="stat-label">24h Volume</div>
-            <div class="stat-value">$12.1k</div>
-            <div class="stat-sub" style="color:#ef4444">▼ -3.2% vs yesterday</div>
+            <div class="stat-label">Crypto market cap</div>
+            <div class="stat-value" id="ov-mcap">—</div>
+            <div class="stat-sub" id="ov-mcap-sub">—</div>
           </div>
         </div>
 
@@ -1345,21 +1476,21 @@
             <div class="donut-header">
               <div>
                 <div class="donut-title">Bitcoin</div>
-                <div class="donut-subtitle">BTC · Spot</div>
+                <div class="donut-subtitle">BTC · loading price…</div>
               </div>
-              <span class="trend-badge trend-up">↑ 2.4%</span>
+              <span class="trend-badge"></span>
             </div>
             <div class="donut-footer">
-              <div class="donut-amount">$38,400</div>
+              <div class="donut-amount">—</div>
               <div class="donut-wrap">
                 <svg viewBox="0 0 64 64">
                   <circle class="donut-bg" cx="32" cy="32" r="28"/>
                   <circle class="donut-fg" cx="32" cy="32" r="28"
-                    stroke="#00f5c4"
+                    stroke="#7c8cff"
                     stroke-dasharray="175.93"
-                    stroke-dashoffset="52.78"/>
+                    stroke-dashoffset="175.93"/>
                 </svg>
-                <div class="donut-pct">70%</div>
+                <div class="donut-pct">—</div>
               </div>
             </div>
           </div>
@@ -1369,21 +1500,21 @@
             <div class="donut-header">
               <div>
                 <div class="donut-title">Ethereum</div>
-                <div class="donut-subtitle">ETH · Staked</div>
+                <div class="donut-subtitle">ETH · loading price…</div>
               </div>
-              <span class="trend-badge trend-up">↑ 1.8%</span>
+              <span class="trend-badge"></span>
             </div>
             <div class="donut-footer">
-              <div class="donut-amount">$22,100</div>
+              <div class="donut-amount">—</div>
               <div class="donut-wrap">
                 <svg viewBox="0 0 64 64">
                   <circle class="donut-bg" cx="32" cy="32" r="28"/>
                   <circle class="donut-fg" cx="32" cy="32" r="28"
                     stroke="#7b5ea7"
                     stroke-dasharray="175.93"
-                    stroke-dashoffset="79.17"/>
+                    stroke-dashoffset="175.93"/>
                 </svg>
-                <div class="donut-pct">55%</div>
+                <div class="donut-pct">—</div>
               </div>
             </div>
           </div>
@@ -1393,46 +1524,35 @@
             <div class="donut-header">
               <div>
                 <div class="donut-title">Solana</div>
-                <div class="donut-subtitle">SOL · DeFi</div>
+                <div class="donut-subtitle">SOL · loading price…</div>
               </div>
-              <span class="trend-badge trend-up">↑ 5.2%</span>
+              <span class="trend-badge"></span>
             </div>
             <div class="donut-footer">
-              <div class="donut-amount">$8,900</div>
+              <div class="donut-amount">—</div>
               <div class="donut-wrap">
                 <svg viewBox="0 0 64 64">
                   <circle class="donut-bg" cx="32" cy="32" r="28"/>
                   <circle class="donut-fg" cx="32" cy="32" r="28"
                     stroke="#e040fb"
                     stroke-dasharray="175.93"
-                    stroke-dashoffset="105.56"/>
+                    stroke-dashoffset="175.93"/>
                 </svg>
-                <div class="donut-pct">40%</div>
+                <div class="donut-pct">—</div>
               </div>
             </div>
           </div>
 
           <!-- NFT -->
-          <div class="donut-card">
+          <div class="donut-card" id="ov-nft-card" onclick="switchMainView('nft')" style="cursor:pointer" title="Open NFTs">
             <div class="donut-header">
               <div>
-                <div class="donut-title">NFT Floor</div>
-                <div class="donut-subtitle">Avg · 12 cols</div>
+                <div class="donut-title">NFT estimate</div>
+                <div class="donut-subtitle" id="ov-nftv-sub">Floor price × quantity</div>
               </div>
-              <span class="trend-badge trend-down">↓ 1.1%</span>
             </div>
             <div class="donut-footer">
-              <div class="donut-amount">12.4 ETH</div>
-              <div class="donut-wrap">
-                <svg viewBox="0 0 64 64">
-                  <circle class="donut-bg" cx="32" cy="32" r="28"/>
-                  <circle class="donut-fg" cx="32" cy="32" r="28"
-                    stroke="#00c9a7"
-                    stroke-dasharray="175.93"
-                    stroke-dashoffset="123.15"/>
-                </svg>
-                <div class="donut-pct">30%</div>
-              </div>
+              <div class="donut-amount" id="ov-nftv">—</div>
             </div>
           </div>
         </div>
@@ -1451,14 +1571,14 @@
               <button class="nft-tab"        id="tab-search"  onclick="switchNftTab('search')"  >🔍 Search</button>
               <button class="nft-tab"        id="tab-watch"   onclick="switchNftTab('watch')"   >⭐ Watch</button>
             </div>
-            <a href="/nfts.html" style="color:var(--cyan);font-size:10px;font-family:'DM Mono',monospace;text-decoration:none;white-space:nowrap;">View All →</a>
+            <a href="/nfts.html" style="color:var(--cyan);font-size:10px;font-family:'JetBrains Mono',ui-monospace,monospace;text-decoration:none;white-space:nowrap;">View All →</a>
           </div>
 
           <!-- My NFTs tab -->
           <div id="nft-pane-mine">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
               <span style="font-size:10px;color:var(--muted2);">Your wallet</span>
-              <span id="nft-strip-count" style="color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;"></span>
+              <span id="nft-strip-count" style="color:var(--muted);font-size:10px;font-family:'JetBrains Mono',ui-monospace,monospace;"></span>
             </div>
             <div class="nft-strip" id="overview-nft-strip">
               <div class="nft-card" style="min-width:100px"><div class="nft-thumb" style="background:var(--card2)"></div><div class="nft-info"><div style="background:var(--card2);height:8px;border-radius:4px;margin-bottom:4px;"></div><div style="background:var(--card2);height:7px;width:50%;border-radius:4px;"></div></div></div>
@@ -1488,18 +1608,18 @@
             <!-- Search by collection slug or contract -->
             <div style="display:flex;gap:6px;margin-bottom:12px;">
               <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;"
-                   onfocus-within="this.style.borderColor='rgba(0,245,196,0.4)'"
+                   onfocus-within="this.style.borderColor='rgba(124,140,255,0.4)'"
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5a6070" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7b8499" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 <input id="nft-search-input" type="text" placeholder="Collection slug or contract (e.g. azuki, 0x1234…)"
-                  style="flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;"
+                  style="flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;"
                   onkeydown="if(event.key==='Enter') runNftSearch()"
-                  onfocus="this.parentElement.style.borderColor='rgba(0,245,196,0.4)'"
+                  onfocus="this.parentElement.style.borderColor='rgba(124,140,255,0.4)'"
                   onblur="this.parentElement.style.borderColor='rgba(255,255,255,0.06)'"
                 >
               </div>
-              <button onclick="runNftSearch()" style="padding:8px 14px;background:rgba(0,245,196,0.1);border:1px solid rgba(0,245,196,0.25);border-radius:8px;color:var(--cyan);font-family:'Syne',sans-serif;font-weight:600;font-size:11px;cursor:pointer;white-space:nowrap;transition:all 0.2s;"
-                onmouseover="this.style.background='rgba(0,245,196,0.18)'" onmouseout="this.style.background='rgba(0,245,196,0.1)'">
+              <button onclick="runNftSearch()" style="padding:8px 14px;background:rgba(124,140,255,0.1);border:1px solid rgba(124,140,255,0.25);border-radius:8px;color:var(--cyan);font-family:'Space Grotesk','Inter',sans-serif;font-weight:600;font-size:11px;cursor:pointer;white-space:nowrap;transition:all 0.2s;"
+                onmouseover="this.style.background='rgba(124,140,255,0.18)'" onmouseout="this.style.background='rgba(124,140,255,0.1)'">
                 Search
               </button>
             </div>
@@ -1533,7 +1653,7 @@
           <!-- NFT Stats row -->
           <div class="stat-cards" id="nft-view-stats">
             <div class="stat-card">
-              <div class="stat-icon" style="background:rgba(0,245,196,0.1);color:var(--cyan)">
+              <div class="stat-icon" style="background:rgba(124,140,255,0.1);color:var(--cyan)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
               </div>
               <div class="stat-label">NFT Holdings</div>
@@ -1549,7 +1669,7 @@
               <div class="stat-sub" id="nv-value-sub">floor × qty</div>
             </div>
             <div class="stat-card">
-              <div class="stat-icon" style="background:rgba(251,191,36,0.1);color:#fbbf24">
+              <div class="stat-icon" style="background:rgba(245,181,68,0.1);color:#f5b544">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               </div>
               <div class="stat-label">Watching</div>
@@ -1559,7 +1679,7 @@
           </div>
 
           <!-- News ticker -->
-          <div id="nv-news-ticker" style="background:rgba(0,245,196,0.04);border:1px solid var(--border);border-radius:10px;padding:10px 14px;overflow:hidden;position:relative;margin-bottom:4px;">
+          <div id="nv-news-ticker" style="background:rgba(124,140,255,0.04);border:1px solid var(--border);border-radius:10px;padding:10px 14px;overflow:hidden;position:relative;margin-bottom:4px;">
             <div style="display:flex;align-items:center;gap:0;">
               <!-- Label with right fade -->
               <div style="position:relative;flex-shrink:0;z-index:2;">
@@ -1581,7 +1701,7 @@
             <div class="panel" style="padding-bottom:0;">
               <div class="panel-title">
                 My NFTs
-                <span id="nv-nft-count" style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;"></span>
+                <span id="nv-nft-count" style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,monospace;"></span>
                 <a href="/nfts.html" style="margin-left:auto;font-size:10px;color:var(--cyan);text-decoration:none;">View All →</a>
               </div>
               <div class="nft-strip" id="nv-nft-strip" style="padding-bottom:12px;">
@@ -1593,7 +1713,7 @@
             <div class="panel">
               <div class="panel-title">
                 ⭐ Watchlist
-                <span id="nv-watch-count" style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;"></span>
+                <span id="nv-watch-count" style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,monospace;"></span>
                 <button onclick="switchNftTab('search');switchMainView('all')" style="margin-left:auto;font-size:10px;color:var(--cyan);background:none;border:none;cursor:pointer;">+ Add</button>
               </div>
               <div id="nv-watchlist"></div>
@@ -1627,18 +1747,18 @@
         <div class="panel" style="animation-delay:0.1s">
           <div class="panel-title">
             Holdings
-            <span>Sort ↕</span>
+            <a href="#" class="panel-link" onclick="openHoldings(); return false;">Edit</a>
           </div>
 
           <div class="rev-item">
             <div class="rev-icon" style="background:rgba(247,147,26,0.12); font-size:16px">₿</div>
             <div class="rev-info">
               <div class="rev-name">Bitcoin</div>
-              <div class="rev-sub">0.571 BTC</div>
+              <div class="rev-sub">—</div>
             </div>
             <div class="rev-val">
-              <div class="rev-amount">$38.4k</div>
-              <div class="rev-change pos">+2.4%</div>
+              <div class="rev-amount">—</div>
+              <div class="rev-change"></div>
             </div>
           </div>
 
@@ -1646,99 +1766,63 @@
             <div class="rev-icon" style="background:rgba(98,126,234,0.12); font-size:16px">Ξ</div>
             <div class="rev-info">
               <div class="rev-name">Ethereum</div>
-              <div class="rev-sub">5.68 ETH</div>
+              <div class="rev-sub">—</div>
             </div>
             <div class="rev-val">
-              <div class="rev-amount">$22.1k</div>
-              <div class="rev-change pos">+1.8%</div>
+              <div class="rev-amount">—</div>
+              <div class="rev-change"></div>
             </div>
           </div>
 
           <div class="rev-item">
-            <div class="rev-icon" style="background:rgba(0,245,196,0.08); font-size:16px">◎</div>
+            <div class="rev-icon" style="background:rgba(124,140,255,0.08); font-size:16px">◎</div>
             <div class="rev-info">
               <div class="rev-name">Solana</div>
-              <div class="rev-sub">48.3 SOL</div>
+              <div class="rev-sub">—</div>
             </div>
             <div class="rev-val">
-              <div class="rev-amount">$8.9k</div>
-              <div class="rev-change pos">+5.2%</div>
+              <div class="rev-amount">—</div>
+              <div class="rev-change"></div>
             </div>
           </div>
 
           <div class="rev-item">
             <div class="rev-icon" style="background:rgba(224,64,251,0.1); font-size:16px">⬡</div>
             <div class="rev-info">
-              <div class="rev-name">Polygon</div>
-              <div class="rev-sub">1,240 MATIC</div>
+              <div class="rev-name">Polygon (POL)</div>
+              <div class="rev-sub">—</div>
             </div>
             <div class="rev-val">
-              <div class="rev-amount">$1.1k</div>
-              <div class="rev-change neg">-0.6%</div>
+              <div class="rev-amount">—</div>
+              <div class="rev-change"></div>
             </div>
           </div>
         </div>
 
-        <!-- Stats Chart -->
-        <div class="panel" style="animation-delay:0.2s">
-          <div class="panel-title">
-            Weekly PnL
-            <span>7D ▾</span>
+        <!-- Paper bots (live from /api/paper) -->
+          <div class="panel" id="ov-bots-panel">
+            <div class="panel-title">
+              Paper bots
+              <a href="#" class="panel-link" onclick="showView('paper'); return false;">Open</a>
+            </div>
+            <div id="ov-bots"><div class="ov-bots-empty">Loading…</div></div>
           </div>
-          <div class="bar-chart">
-            <div class="bar-group">
-              <div class="bar-val">20%</div>
-              <div class="bar" style="height:40%; background:linear-gradient(to top, var(--cyan2), var(--cyan))"></div>
-              <div class="bar-label">Mo</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">55%</div>
-              <div class="bar" style="height:65%; background:linear-gradient(to top, var(--cyan2), var(--cyan))"></div>
-              <div class="bar-label">Tu</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">30%</div>
-              <div class="bar" style="height:45%; background:linear-gradient(to top, #4a5568, #718096)"></div>
-              <div class="bar-label">We</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">80%</div>
-              <div class="bar" style="height:85%; background:linear-gradient(to top, var(--cyan2), var(--cyan)); box-shadow:0 0 12px rgba(0,245,196,0.4)"></div>
-              <div class="bar-label">Th</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">40%</div>
-              <div class="bar" style="height:52%; background:linear-gradient(to top, var(--cyan2), var(--cyan))"></div>
-              <div class="bar-label">Fr</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">20%</div>
-              <div class="bar" style="height:30%; background:linear-gradient(to top, rgba(224,64,251,0.5), var(--pink)); opacity:0.7"></div>
-              <div class="bar-label">Sa</div>
-            </div>
-            <div class="bar-group">
-              <div class="bar-val">—</div>
-              <div class="bar" style="height:8%; background:rgba(255,255,255,0.1); border:1px dashed rgba(255,255,255,0.1)"></div>
-              <div class="bar-label">Su</div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Quick actions -->
+          <!-- Quick actions -->
         <div class="panel" style="animation-delay:0.3s">
           <div class="panel-title">Quick Actions</div>
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <button class="pill-btn primary" style="justify-content:center; width:100%; padding:10px">
+            <a class="pill-btn primary" style="justify-content:center; width:100%; padding:10px" href="https://www.coinspot.com.au/" target="_blank" rel="noopener">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
-              Buy Crypto
-            </button>
-            <button class="pill-btn ghost" style="justify-content:center; width:100%; padding:10px">
+              Buy or sell on CoinSpot ↗
+            </a>
+            <a class="pill-btn ghost" style="justify-content:center; width:100%; padding:10px" href="/nfts.html">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-              Browse NFTs
-            </button>
-            <button class="pill-btn ghost" style="justify-content:center; width:100%; padding:10px; color:var(--pink); border-color:rgba(224,64,251,0.2)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19v-14M5 12l7 7 7-7"/></svg>
-              Sell / Withdraw
+              Browse my NFTs
+            </a>
+            <button type="button" class="pill-btn ghost" style="justify-content:center; width:100%; padding:10px; color:var(--pink); border-color:rgba(224,64,251,0.2)" onclick="openAlerts()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Set a price alert
             </button>
           </div>
         </div>
@@ -1752,21 +1836,21 @@
           <div class="panel">
             <div class="panel-title" style="color:var(--cyan);">NFT Summary</div>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(0,245,196,0.05);border:1px solid rgba(0,245,196,0.1);border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(124,140,255,0.05);border:1px solid rgba(124,140,255,0.1);border-radius:8px;">
                 <span style="font-size:10px;color:var(--muted2);">Total NFTs</span>
-                <span id="rc-total" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);">—</span>
+                <span id="rc-total" style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:14px;color:var(--text);">—</span>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(123,94,167,0.05);border:1px solid rgba(123,94,167,0.15);border-radius:8px;">
                 <span style="font-size:10px;color:var(--muted2);">Est. Value</span>
-                <span id="rc-value" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--purple);">—</span>
+                <span id="rc-value" style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:14px;color:var(--purple);">—</span>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.1);border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(245,181,68,0.05);border:1px solid rgba(245,181,68,0.1);border-radius:8px;">
                 <span style="font-size:10px;color:var(--muted2);">Watching</span>
-                <span id="rc-watch" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#fbbf24;">—</span>
+                <span id="rc-watch" style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:14px;color:#f5b544;">—</span>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.1);border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(246,70,93,0.05);border:1px solid rgba(246,70,93,0.1);border-radius:8px;">
                 <span style="font-size:10px;color:var(--muted2);">Trending Floor</span>
-                <span id="rc-top-floor" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#ef4444;">—</span>
+                <span id="rc-top-floor" style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:14px;color:#f6465d;">—</span>
               </div>
             </div>
           </div>
@@ -1794,7 +1878,7 @@
                 Search Collections
               </button>
               <button onclick="switchNftTab('watch');switchMainView('all')"
-                class="pill-btn ghost" style="justify-content:center;width:100%;padding:10px;color:#fbbf24;border-color:rgba(251,191,36,0.2)">
+                class="pill-btn ghost" style="justify-content:center;width:100%;padding:10px;color:#f5b544;border-color:rgba(245,181,68,0.2)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 My Watchlist
               </button>
@@ -1926,7 +2010,7 @@
       </div>
 
       <div class="st-sec"><h3>Your data</h3>
-        <div class="mk-sub">Holdings, trades, alerts and settings live only in this browser. Back them up before switching computers.</div>
+        <div class="mk-sub">Alerts sync across your devices. Holdings, trades and settings live only in this browser, so back them up before switching computers.</div>
         <div class="st-row">
           <button class="wl-btn" onclick="stBackup()">Download backup</button>
           <button class="wl-btn" onclick="document.getElementById('st-restore').click()">Restore from backup</button>
@@ -2010,28 +2094,20 @@
   </div><!-- /.main -->
 </div><!-- /.app -->
 
+
+<!-- Phone bottom navigation (mirrors the sidebar) -->
+<nav class="bnav" id="bnav" aria-label="Quick navigation">
+  <button type="button" data-v="overview" onclick="showView('overview')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+  <button type="button" data-v="markets" onclick="showView('markets')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Markets</button>
+  <button type="button" data-v="paper" onclick="showView('paper')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 17l3-3 2 2 3-4"/></svg>Paper</button>
+  <button type="button" data-v="analyze" onclick="openAnalyze()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 12 12 22 2 12"/><polygon points="12 7 17 12 12 17 7 12"/></svg>Analyze</button>
+  <button type="button" data-v="more" onclick="toggleNav(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+
+
 <!-- TICKER BAR — fixed at bottom -->
 <div class="ticker-bar" id="main-ticker">
-  <div class="ticker-inner" id="ticker-scroll-inner">
-    <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-price">$67,482.10</span><span class="pos">+2.4%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-price">$3,891.45</span><span class="pos">+1.8%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">SOL</span><span class="ticker-price">$184.22</span><span class="pos">+5.2%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">MATIC</span><span class="ticker-price">$0.892</span><span class="neg">-0.6%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">AVAX</span><span class="ticker-price">$38.11</span><span class="pos">+3.1%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">LINK</span><span class="ticker-price">$14.78</span><span class="pos">+1.2%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">DOT</span><span class="ticker-price">$8.24</span><span class="neg">-1.3%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">ADA</span><span class="ticker-price">$0.614</span><span class="neg">-0.9%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">DOGE</span><span class="ticker-price">$0.1124</span><span class="pos">+4.7%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-price">$67,482.10</span><span class="pos">+2.4%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-price">$3,891.45</span><span class="pos">+1.8%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">SOL</span><span class="ticker-price">$184.22</span><span class="pos">+5.2%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">MATIC</span><span class="ticker-price">$0.892</span><span class="neg">-0.6%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">AVAX</span><span class="ticker-price">$38.11</span><span class="pos">+3.1%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">LINK</span><span class="ticker-price">$14.78</span><span class="pos">+1.2%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">DOT</span><span class="ticker-price">$8.24</span><span class="neg">-1.3%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">ADA</span><span class="ticker-price">$0.614</span><span class="neg">-0.9%</span></span>
-    <span class="ticker-item"><span class="ticker-sym">DOGE</span><span class="ticker-price">$0.1124</span><span class="pos">+4.7%</span></span>
-  </div>
+  <div class="ticker-inner" id="ticker-scroll-inner"><span class="ticker-item"><span class="ticker-price" style="color:var(--muted)">Loading prices…</span></span></div>
 </div>
 
 <!-- HOLDINGS PANEL BACKDROP -->
@@ -2043,7 +2119,7 @@
 <!-- HOLDINGS EDITOR PANEL -->
 <div id="holdings-panel" style="
   display:none; position:fixed; top:0; right:0; width:400px; height:100vh;
-  background:#0e1118; border-left:1px solid rgba(255,255,255,0.08);
+  background:#0c1019; border-left:1px solid rgba(255,255,255,0.08);
   z-index:101; flex-direction:column; overflow:hidden;
   box-shadow:-20px 0 60px rgba(0,0,0,0.5);
   transform:translateX(100%); transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);
@@ -2052,22 +2128,22 @@
   <div style="padding:22px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:30px;height:30px;border-radius:8px;background:rgba(0,245,196,0.1);display:flex;align-items:center;justify-content:center;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00f5c4" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
+        <div style="width:30px;height:30px;border-radius:8px;background:rgba(124,140,255,0.1);display:flex;align-items:center;justify-content:center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c8cff" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
         </div>
-        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:#e8eaf0;">My Holdings</span>
+        <span style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:16px;color:#e7eaf3;">My Holdings</span>
       </div>
-      <button onclick="closeHoldings()" style="background:none;border:none;cursor:pointer;color:#5a6070;padding:4px;" onmouseover="this.style.color='#e8eaf0'" onmouseout="this.style.color='#5a6070'">
+      <button onclick="closeHoldings()" style="background:none;border:none;cursor:pointer;color:#7b8499;padding:4px;" onmouseover="this.style.color='#e7eaf3'" onmouseout="this.style.color='#7b8499'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <p style="font-size:11px;color:#5a6070;margin-left:40px;">Enter your actual token quantities — values update live</p>
+    <p style="font-size:11px;color:#7b8499;margin-left:40px;">Enter your actual token quantities — values update live</p>
   </div>
 
   <!-- Total preview -->
-  <div style="padding:14px 20px;background:rgba(0,245,196,0.04);border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-    <span style="font-size:11px;color:#8892a4;letter-spacing:0.05em;text-transform:uppercase;">Total Portfolio Value</span>
-    <span id="holdings-total" style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:#00f5c4;">$0.00</span>
+  <div style="padding:14px 20px;background:rgba(124,140,255,0.04);border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <span style="font-size:11px;color:#a3acbf;letter-spacing:0.05em;text-transform:uppercase;">Total Portfolio Value</span>
+    <span id="holdings-total" style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:20px;color:#7c8cff;">$0.00</span>
   </div>
 
   <!-- Holdings rows -->
@@ -2088,7 +2164,7 @@
 <!-- ALERTS PANEL -->
 <div id="alerts-panel" style="
   display:none; position:fixed; top:0; right:0; width:420px; height:100vh;
-  background:#0e1118; border-left:1px solid rgba(255,255,255,0.08);
+  background:#0c1019; border-left:1px solid rgba(255,255,255,0.08);
   z-index:101; flex-direction:column; overflow:hidden;
   box-shadow:-20px 0 60px rgba(0,0,0,0.5);
   transform:translateX(100%); transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);
@@ -2097,17 +2173,17 @@
   <div style="padding:22px 20px 16px; border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0;">
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
       <div style="display:flex; align-items:center; gap:10px;">
-        <div style="width:30px;height:30px;border-radius:8px;background:rgba(0,245,196,0.1);display:flex;align-items:center;justify-content:center;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00f5c4" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style="width:30px;height:30px;border-radius:8px;background:rgba(124,140,255,0.1);display:flex;align-items:center;justify-content:center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c8cff" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </div>
-        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:#e8eaf0;">Price Alerts</span>
-        <span id="panel-count" style="background:rgba(0,245,196,0.12);color:#00f5c4;font-size:10px;padding:2px 8px;border-radius:20px;"></span>
+        <span style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:16px;color:#e7eaf3;">Price Alerts</span>
+        <span id="panel-count" style="background:rgba(124,140,255,0.12);color:#7c8cff;font-size:10px;padding:2px 8px;border-radius:20px;"></span>
       </div>
-      <button onclick="closeAlerts()" style="background:none;border:none;cursor:pointer;color:#5a6070;padding:4px;border-radius:6px;transition:color 0.2s;" onmouseover="this.style.color='#e8eaf0'" onmouseout="this.style.color='#5a6070'">
+      <button onclick="closeAlerts()" style="background:none;border:none;cursor:pointer;color:#7b8499;padding:4px;border-radius:6px;transition:color 0.2s;" onmouseover="this.style.color='#e7eaf3'" onmouseout="this.style.color='#7b8499'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <p style="font-size:11px;color:#5a6070;margin-left:40px;">Get notified when prices hit your targets</p>
+    <p style="font-size:11px;color:#7b8499;margin-left:40px;">Get notified when prices hit your targets</p>
   </div>
 
   <!-- Tab Bar -->
@@ -2123,22 +2199,22 @@
 
   <!-- Create Alert Form -->
   <div style="padding:16px 20px; border-top:1px solid rgba(255,255,255,0.06); flex-shrink:0; background:#0a0d14;">
-    <div style="font-family:'Syne',sans-serif;font-size:12px;font-weight:600;color:#e8eaf0;margin-bottom:12px;display:flex;align-items:center;gap:6px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#00f5c4" stroke-width="2"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+    <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;font-weight:600;color:#e7eaf3;margin-bottom:12px;display:flex;align-items:center;gap:6px;">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7c8cff" stroke-width="2"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
       Create New Alert
     </div>
     
     <!-- Type Toggle -->
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button id="form-type-crypto" onclick="setFormType('crypto')" style="flex:1;padding:7px;border-radius:7px;border:1px solid rgba(0,245,196,0.4);background:rgba(0,245,196,0.08);color:#00f5c4;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.2s;">Crypto</button>
-      <button id="form-type-nft" onclick="setFormType('nft')" style="flex:1;padding:7px;border-radius:7px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#5a6070;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.2s;">NFT Floor</button>
+      <button id="form-type-crypto" onclick="setFormType('crypto')" style="flex:1;padding:7px;border-radius:7px;border:1px solid rgba(124,140,255,0.4);background:rgba(124,140,255,0.08);color:#7c8cff;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;cursor:pointer;transition:all 0.2s;">Crypto</button>
+      <button id="form-type-nft" onclick="setFormType('nft')" style="flex:1;padding:7px;border-radius:7px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#7b8499;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;cursor:pointer;transition:all 0.2s;">NFT Floor</button>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
       <!-- Asset selector -->
       <div>
-        <label style="font-size:9px;color:#5a6070;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Asset</label>
-        <select id="form-asset" style="width:100%;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;cursor:pointer;">
+        <label style="font-size:9px;color:#7b8499;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Asset</label>
+        <select id="form-asset" style="width:100%;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;cursor:pointer;">
           <option value="BTC">BTC — Bitcoin</option>
           <option value="ETH">ETH — Ethereum</option>
           <option value="SOL">SOL — Solana</option>
@@ -2149,12 +2225,12 @@
           <option value="ADA">ADA — Cardano</option>
           <option value="DOGE">DOGE — Dogecoin</option>
         </select>
-        <input id="form-nft" type="text" placeholder="OpenSea link, slug or 0x contract" autocomplete="off" spellcheck="false" style="display:none;width:100%;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;">
+        <input id="form-nft" type="text" placeholder="OpenSea link, slug or 0x contract" autocomplete="off" spellcheck="false" style="display:none;width:100%;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;">
       </div>
       <!-- Direction -->
       <div>
-        <label style="font-size:9px;color:#5a6070;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Direction</label>
-        <select id="form-direction" style="width:100%;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;cursor:pointer;">
+        <label style="font-size:9px;color:#7b8499;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Direction</label>
+        <select id="form-direction" style="width:100%;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;cursor:pointer;">
           <option value="above">↑ Price Above</option>
           <option value="below">↓ Price Below</option>
           <option value="change_up">▲ % Change Up</option>
@@ -2165,16 +2241,16 @@
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
       <div>
-        <label style="font-size:9px;color:#5a6070;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;" id="form-target-label">Target Price ($)</label>
-        <input id="form-target" type="number" placeholder="e.g. 70000" style="width:100%;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='rgba(0,245,196,0.4)'" onblur="this.style.borderColor='rgba(255,255,255,0.08)'">
+        <label style="font-size:9px;color:#7b8499;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;" id="form-target-label">Target Price ($)</label>
+        <input id="form-target" type="number" placeholder="e.g. 70000" style="width:100%;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='rgba(124,140,255,0.4)'" onblur="this.style.borderColor='rgba(255,255,255,0.08)'">
       </div>
       <div>
-        <label style="font-size:9px;color:#5a6070;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Note (optional)</label>
-        <input id="form-note" type="text" placeholder="e.g. Take profit" style="width:100%;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='rgba(0,245,196,0.4)'" onblur="this.style.borderColor='rgba(255,255,255,0.08)'">
+        <label style="font-size:9px;color:#7b8499;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:4px;">Note (optional)</label>
+        <input id="form-note" type="text" placeholder="e.g. Take profit" style="width:100%;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='rgba(124,140,255,0.4)'" onblur="this.style.borderColor='rgba(255,255,255,0.08)'">
       </div>
     </div>
 
-    <button onclick="createAlert()" style="width:100%;padding:10px;border-radius:8px;border:none;background:linear-gradient(135deg,#00f5c4,#00c9a7);color:#090b10;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+    <button onclick="createAlert()" style="width:100%;padding:10px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c8cff,#5b6cf0);color:#07090f;font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
       Set Alert
     </button>
@@ -2191,22 +2267,22 @@
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
-    color: #5a6070;
-    font-family: 'DM Mono', monospace;
+    color: #7b8499;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 11px;
     cursor: pointer;
     transition: all 0.2s;
     margin-bottom: -1px;
   }
   .alert-tab.active {
-    color: #00f5c4;
-    border-bottom-color: #00f5c4;
-    background: rgba(0,245,196,0.05);
+    color: #7c8cff;
+    border-bottom-color: #7c8cff;
+    background: rgba(124,140,255,0.05);
   }
-  .alert-tab:hover:not(.active) { color: #8892a4; }
+  .alert-tab:hover:not(.active) { color: #a3acbf; }
 
   .alert-item {
-    background: #111620;
+    background: #0f141f;
     border: 1px solid rgba(255,255,255,0.06);
     border-radius: 10px;
     padding: 12px 14px;
@@ -2223,7 +2299,7 @@
   }
 
   .alert-item:hover { border-color: rgba(255,255,255,0.1); }
-  .alert-item.triggered { border-color: rgba(0,245,196,0.2); background: rgba(0,245,196,0.04); }
+  .alert-item.triggered { border-color: rgba(124,140,255,0.2); background: rgba(124,140,255,0.04); }
   .alert-item.triggered-down { border-color: rgba(224,64,251,0.2); background: rgba(224,64,251,0.04); }
   .alert-item.paused { opacity: 0.5; }
 
@@ -2231,15 +2307,15 @@
     width: 36px; height: 36px;
     border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
-    font-family: 'Syne', sans-serif;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700; font-size: 11px;
     flex-shrink: 0;
   }
 
   .alert-body { flex: 1; min-width: 0; }
-  .alert-asset { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px; color: #e8eaf0; }
-  .alert-condition { font-size: 11px; color: #8892a4; margin-top: 2px; }
-  .alert-note { font-size: 10px; color: #5a6070; margin-top: 2px; font-style: italic; }
+  .alert-asset { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; font-size: 13px; color: #e7eaf3; }
+  .alert-condition { font-size: 11px; color: #a3acbf; margin-top: 2px; }
+  .alert-note { font-size: 10px; color: #7b8499; margin-top: 2px; font-style: italic; }
 
   .alert-actions { display: flex; gap: 4px; flex-shrink: 0; }
 
@@ -2248,13 +2324,13 @@
     border-radius: 6px;
     border: 1px solid rgba(255,255,255,0.06);
     background: transparent;
-    color: #5a6070;
+    color: #7b8499;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     transition: all 0.2s;
   }
 
-  .alert-btn:hover { border-color: rgba(255,255,255,0.15); color: #e8eaf0; }
+  .alert-btn:hover { border-color: rgba(255,255,255,0.15); color: #e7eaf3; }
   .alert-btn.danger:hover { border-color: rgba(224,64,251,0.4); color: #e040fb; }
 
   .alert-status {
@@ -2263,9 +2339,9 @@
     flex-shrink: 0;
   }
 
-  .status-active { background: #00f5c4; box-shadow: 0 0 6px rgba(0,245,196,0.5); animation: blink 2s ease-in-out infinite; }
-  .status-paused { background: #5a6070; }
-  .status-triggered { background: #fbbf24; box-shadow: 0 0 6px rgba(251,191,36,0.5); }
+  .status-active { background: #7c8cff; box-shadow: 0 0 6px rgba(124,140,255,0.5); animation: blink 2s ease-in-out infinite; }
+  .status-paused { background: #7b8499; }
+  .status-triggered { background: #f5b544; box-shadow: 0 0 6px rgba(245,181,68,0.5); }
 
   @keyframes blink {
     0%, 100% { opacity: 1; }
@@ -2276,7 +2352,7 @@
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: 40px 20px; text-align: center;
-    color: #5a6070; gap: 10px;
+    color: #7b8499; gap: 10px;
   }
 
   .empty-state svg { opacity: 0.3; }
@@ -2284,7 +2360,7 @@
 
   /* Toast */
   .toast {
-    background: #111620;
+    background: #0f141f;
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 10px;
     padding: 12px 16px;
@@ -2308,8 +2384,8 @@
 
   .toast-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .toast-body { flex: 1; }
-  .toast-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; color: #e8eaf0; }
-  .toast-msg { font-size: 11px; color: #8892a4; margin-top: 2px; }
+  .toast-title { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: #e7eaf3; }
+  .toast-msg { font-size: 11px; color: #a3acbf; margin-top: 2px; }
 
   #alert-list::-webkit-scrollbar { width: 3px; }
   #alert-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
@@ -2320,11 +2396,11 @@
   /* NFT Discover tabs */
   .nft-tab {
     background: transparent; border: 1px solid var(--border); border-radius: 6px;
-    padding: 5px 10px; font-family: 'DM Mono', monospace; font-size: 10px;
+    padding: 5px 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px;
     color: var(--muted2); cursor: pointer; transition: all 0.2s; white-space: nowrap;
   }
   .nft-tab:hover { border-color: var(--border2); color: var(--text); }
-  .nft-tab.active { background: rgba(0,245,196,0.08); border-color: rgba(0,245,196,0.3); color: var(--cyan); }
+  .nft-tab.active { background: rgba(124,140,255,0.08); border-color: rgba(124,140,255,0.3); color: var(--cyan); }
 
   /* Feed items (FOMO / Whale) */
   .feed-item {
@@ -2341,23 +2417,23 @@
   }
   .feed-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
   .feed-body { flex: 1; min-width: 0; }
-  .feed-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-name { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .feed-meta { font-size: 10px; color: var(--muted2); margin-top: 2px; }
   .feed-right { text-align: right; flex-shrink: 0; }
-  .feed-price { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--text); }
+  .feed-price { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 700; font-size: 13px; color: var(--text); }
   .feed-change { font-size: 10px; margin-top: 2px; }
   .feed-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-  .badge-buy  { background: rgba(34,197,94,0.12); color: #22c55e; }
-  .badge-sell { background: rgba(239,68,68,0.12); color: #ef4444; }
-  .badge-mint { background: rgba(251,191,36,0.12); color: #fbbf24; }
-  .badge-hot  { background: rgba(239,68,68,0.12);  color: #ef4444; }
+  .badge-buy  { background: rgba(22,199,132,0.12); color: #16c784; }
+  .badge-sell { background: rgba(246,70,93,0.12); color: #f6465d; }
+  .badge-mint { background: rgba(245,181,68,0.12); color: #f5b544; }
+  .badge-hot  { background: rgba(246,70,93,0.12);  color: #f6465d; }
 
   /* News items */
   .news-item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; }
   .news-item:last-child { border-bottom: none; }
   .news-item:hover .news-title { color: var(--cyan); }
   .news-source { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
-  .news-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4; transition: color 0.2s; }
+  .news-title { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4; transition: color 0.2s; }
   .news-time { font-size: 9px; color: var(--muted); margin-top: 3px; }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes tickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -2374,21 +2450,15 @@
   let formType   = 'crypto';
   let alertIdCounter = 10;
 
-  // Fallback prices (replaced by live API data)
-  const PRICES = {
-    BTC: 67482, ETH: 3891, SOL: 184, MATIC: 0.892,
-    AVAX: 38.11, LINK: 14.78, DOT: 8.24, ADA: 0.614, DOGE: 0.1124
-  };
+  // Live prices and NFT floors only; filled from the API (no made-up fallbacks)
+  const PRICES = {};
 
-  const NFT_FLOORS = {
-    BAYC: 32.4, Azuki: 8.2, Pudgy: 14.6,
-    Doodles: 3.1, CloneX: 5.8, Moonbirds: 4.2
-  };
+  const NFT_FLOORS = {};
 
   const COLORS = {
     BTC:   ['rgba(247,147,26,0.15)',  '#f7931a', '₿'],
     ETH:   ['rgba(98,126,234,0.15)',  '#627eea', 'Ξ'],
-    SOL:   ['rgba(0,245,196,0.12)',   '#00f5c4', '◎'],
+    SOL:   ['rgba(124,140,255,0.12)',   '#7c8cff', '◎'],
     MATIC: ['rgba(130,71,229,0.15)',  '#8247e5', '⬡'],
     AVAX:  ['rgba(232,65,66,0.15)',   '#e84142', '▲'],
     LINK:  ['rgba(43,139,219,0.15)',  '#2b8bdb', '⬡'],
@@ -2398,23 +2468,17 @@
   };
 
   const NFT_COLORS = {
-    BAYC:      ['rgba(0,245,196,0.12)',   '#00f5c4', '🐒'],
+    BAYC:      ['rgba(124,140,255,0.12)',   '#7c8cff', '🐒'],
     Azuki:     ['rgba(224,64,251,0.12)',  '#e040fb', '🌸'],
     Pudgy:     ['rgba(147,197,253,0.12)', '#93c5fd', '🐧'],
-    Doodles:   ['rgba(251,191,36,0.12)',  '#fbbf24', '🎨'],
+    Doodles:   ['rgba(245,181,68,0.12)',  '#f5b544', '🎨'],
     CloneX:    ['rgba(123,94,167,0.12)',  '#7b5ea7', '👾'],
     Moonbirds: ['rgba(99,179,237,0.12)', '#63b3ed', '🦉'],
   };
 
   let liveData = {};
 
-  let alerts = [
-    { id:1, type:'crypto', asset:'BTC',   direction:'above',      target:70000, note:'ATH break target',  status:'active',    created: Date.now()-3600000  },
-    { id:2, type:'crypto', asset:'ETH',   direction:'below',      target:3500,  note:'Buy the dip',       status:'active',    created: Date.now()-7200000  },
-    { id:3, type:'nft',    asset:'BAYC',  direction:'above',      target:35,    note:'Sell signal',       status:'active',    created: Date.now()-1800000  },
-    { id:4, type:'crypto', asset:'SOL',   direction:'change_up',  target:10,    note:'10% pump alert',    status:'triggered', created: Date.now()-86400000 },
-    { id:5, type:'nft',    asset:'Azuki', direction:'below',      target:7,     note:'Floor dropping',    status:'paused',    created: Date.now()-172800000},
-  ];
+  let alerts = []; // filled from the server (shared across devices) and this browser's cache
   try { const saved = JSON.parse(localStorage.getItem('cipher_alerts') || 'null'); if (Array.isArray(saved)) { alerts = saved; alertIdCounter = Math.max(alertIdCounter, ...saved.map(a => a.id || 0)); } } catch (e) {}
   // Alerts are shared across devices through the server; the browser copy is a fast local cache.
   let ALERTS_SYNCED = false, ALERTS_APPLYING = false, ALERTS_PUSH_T = null;
@@ -2512,7 +2576,7 @@
   function updateTickerBar(data) {
     const items = Object.values(data).filter(c => c && c.price && SETTINGS.coins.includes(c.symbol)).map(c => {
       const chg   = c.change_24h ?? 0;
-      const color = chg >= 0 ? '#22c55e' : '#ef4444';
+      const color = chg >= 0 ? '#16c784' : '#f6465d';
       const sign  = chg >= 0 ? '+' : '';
       const price = c.price < 1
         ? c.price.toFixed(4)
@@ -2590,7 +2654,7 @@
     });
 
     // Update right-panel holdings list
-    const holdingSyms = ['BTC', 'ETH', 'SOL', 'MATIC'];
+    const holdingSyms = ['BTC', 'ETH', 'SOL', 'POL'];
     document.querySelectorAll('.rev-item').forEach((item, i) => {
       const sym = holdingSyms[i];
       if (!sym || !data[sym]) return;
@@ -2599,7 +2663,7 @@
       const val    = info.price * qty;
       const chg    = info.change_24h ?? 0;
       const sign   = chg >= 0 ? '+' : '';
-      const color  = chg >= 0 ? '#22c55e' : '#ef4444';
+      const color  = chg >= 0 ? '#16c784' : '#f6465d';
       const valStr = val >= 1000 ? '$' + (val / 1000).toFixed(1) + 'k' : '$' + val.toFixed(2);
       const amountEl = item.querySelector('.rev-amount');
       const changeEl = item.querySelector('.rev-change');
@@ -2676,8 +2740,8 @@
     const label     = document.getElementById('form-target-label');
 
     if (type === 'crypto') {
-      cryptoBtn.style.cssText += ';border-color:rgba(0,245,196,0.4);background:rgba(0,245,196,0.08);color:#00f5c4';
-      nftBtn.style.cssText    += ';border-color:rgba(255,255,255,0.06);background:transparent;color:#5a6070';
+      cryptoBtn.style.cssText += ';border-color:rgba(124,140,255,0.4);background:rgba(124,140,255,0.08);color:#7c8cff';
+      nftBtn.style.cssText    += ';border-color:rgba(255,255,255,0.06);background:transparent;color:#7b8499';
       label.textContent = 'Target Price ($)';
       assetSel.style.display = ''; document.getElementById('form-nft').style.display = 'none';
       assetSel.innerHTML = `
@@ -2692,7 +2756,7 @@
         <option value="DOGE">DOGE — Dogecoin</option>`;
     } else {
       nftBtn.style.cssText    += ';border-color:rgba(123,94,167,0.4);background:rgba(123,94,167,0.08);color:#7b5ea7';
-      cryptoBtn.style.cssText += ';border-color:rgba(255,255,255,0.06);background:transparent;color:#5a6070';
+      cryptoBtn.style.cssText += ';border-color:rgba(255,255,255,0.06);background:transparent;color:#7b8499';
       label.textContent = 'Floor Price (ETH)';
       assetSel.style.display = 'none';
       const nftIn = document.getElementById('form-nft'); nftIn.style.display = ''; nftIn.focus();
@@ -2810,7 +2874,7 @@
 
     if (filtered.length === 0) {
       list.innerHTML = `<div class="empty-state">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#5a6070" stroke-width="1.5">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7b8499" stroke-width="1.5">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
@@ -2821,8 +2885,8 @@
 
     list.innerHTML = filtered.map(a => {
       const isCrypto  = a.type === 'crypto';
-      const colorInfo = isCrypto ? (COLORS[a.asset]     || ['rgba(255,255,255,0.08)','#8892a4','?'])
-                                 : (NFT_COLORS[a.asset] || ['rgba(255,255,255,0.08)','#8892a4','?']);
+      const colorInfo = isCrypto ? (COLORS[a.asset]     || ['rgba(255,255,255,0.08)','#a3acbf','?'])
+                                 : (NFT_COLORS[a.asset] || ['rgba(255,255,255,0.08)','#a3acbf','?']);
       const [bg, accent, symbol] = colorInfo;
       const unit   = isCrypto ? '$' : '';
       const suffix = isCrypto ? '' : ' ETH';
@@ -2855,7 +2919,7 @@
           <div style="display:flex;align-items:center;gap:6px;">
             <span class="alert-asset">${a.asset}</span>
             ${!isCrypto ? '<span style="font-size:9px;background:rgba(123,94,167,0.15);color:#7b5ea7;padding:1px 5px;border-radius:4px;">NFT</span>' : ''}
-            ${a.status === 'triggered' ? '<span style="font-size:9px;background:rgba(251,191,36,0.15);color:#fbbf24;padding:1px 5px;border-radius:4px;">TRIGGERED</span>' : ''}
+            ${a.status === 'triggered' ? '<span style="font-size:9px;background:rgba(245,181,68,0.15);color:#f5b544;padding:1px 5px;border-radius:4px;">TRIGGERED</span>' : ''}
           </div>
           <div class="alert-condition">${dirLabels[a.direction]} · ${currentPrice}</div>
           ${a.note ? '<div class="alert-note">' + a.note + '</div>' : ''}
@@ -2891,11 +2955,11 @@
   function showToast(type, title, msg) {
     const container = document.getElementById('toast-container');
     const configs = {
-      success:   { bg:'rgba(0,245,196,0.1)',   border:'rgba(0,245,196,0.25)',   icon:'✓', color:'#00f5c4' },
+      success:   { bg:'rgba(124,140,255,0.1)',   border:'rgba(124,140,255,0.25)',   icon:'✓', color:'#7c8cff' },
       error:     { bg:'rgba(224,64,251,0.1)',   border:'rgba(224,64,251,0.25)', icon:'✕', color:'#e040fb' },
       info:      { bg:'rgba(123,94,167,0.1)',   border:'rgba(123,94,167,0.25)', icon:'ℹ', color:'#7b5ea7' },
-      delete:    { bg:'rgba(239,68,68,0.1)',    border:'rgba(239,68,68,0.2)',   icon:'🗑', color:'#ef4444' },
-      triggered: { bg:'rgba(251,191,36,0.1)',   border:'rgba(251,191,36,0.3)', icon:'🔔', color:'#fbbf24' },
+      delete:    { bg:'rgba(246,70,93,0.1)',    border:'rgba(246,70,93,0.2)',   icon:'🗑', color:'#f6465d' },
+      triggered: { bg:'rgba(245,181,68,0.1)',   border:'rgba(245,181,68,0.3)', icon:'🔔', color:'#f5b544' },
     };
     const c  = configs[type] || configs.info;
     const el = document.createElement('div');
@@ -2951,16 +3015,16 @@
       const valStr = val > 0
         ? (val >= 1000 ? '$' + (val/1000).toFixed(2) + 'k' : '$' + val.toFixed(2))
         : '—';
-      const [bg, accent] = COLORS[sym] || ['rgba(255,255,255,0.08)','#8892a4'];
+      const [bg, accent] = COLORS[sym] || ['rgba(255,255,255,0.08)','#a3acbf'];
       return `
         <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
           <div style="width:34px;height:34px;border-radius:9px;background:${bg};color:${accent};display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">${icons[sym]}</div>
           <div style="flex:1;">
-            <div style="font-family:'Syne',sans-serif;font-weight:600;font-size:12px;color:#e8eaf0;">${sym}</div>
-            <div style="font-size:10px;color:#5a6070;">${names[sym]} · $${price < 1 ? price.toFixed(4) : Math.round(price).toLocaleString()}</div>
+            <div style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:600;font-size:12px;color:#e7eaf3;">${sym}</div>
+            <div style="font-size:10px;color:#7b8499;">${names[sym]} · $${price < 1 ? price.toFixed(4) : Math.round(price).toLocaleString()}</div>
           </div>
           <div style="text-align:right;min-width:60px;">
-            <div style="font-size:10px;color:#5a6070;margin-bottom:3px;">≈ ${valStr}</div>
+            <div style="font-size:10px;color:#7b8499;margin-bottom:3px;">≈ ${valStr}</div>
             <input
               type="number"
               min="0"
@@ -2970,8 +3034,8 @@
               data-sym="${sym}"
               onchange="updateHolding('${sym}', this.value)"
               oninput="refreshHoldingValue('${sym}', this.value)"
-              style="width:90px;background:#141821;border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 8px;color:#e8eaf0;font-family:'DM Mono',monospace;font-size:12px;outline:none;text-align:right;"
-              onfocus="this.style.borderColor='rgba(0,245,196,0.4)'"
+              style="width:90px;background:#121826;border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 8px;color:#e7eaf3;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;outline:none;text-align:right;"
+              onfocus="this.style.borderColor='rgba(124,140,255,0.4)'"
               onblur="this.style.borderColor='rgba(255,255,255,0.08)'"
             >
           </div>
@@ -3142,7 +3206,7 @@
       if (rcValue) rcValue.textContent = totalEth > 0 ? totalEth.toFixed(2) + ' ETH' : '—';
 
       const gradients = [
-        'linear-gradient(135deg,#0d2a22,#00f5c4)','linear-gradient(135deg,#1a0a2e,#7b5ea7)',
+        'linear-gradient(135deg,#0d2a22,#7c8cff)','linear-gradient(135deg,#1a0a2e,#7b5ea7)',
         'linear-gradient(135deg,#1a0a1a,#e040fb)','linear-gradient(135deg,#0a1a2a,#00bcd4)',
         'linear-gradient(135deg,#1a1a0a,#ffd600)','linear-gradient(135deg,#1a0a10,#f7931a)',
       ];
@@ -3226,7 +3290,7 @@
           </div>
           <div class="feed-right">
             <div class="feed-price">${c.floor?.toFixed(3) || '—'} ETH</div>
-            <div class="feed-change" style="color:${isUp ? '#22c55e' : '#ef4444'}">${isUp ? '+' : ''}${(c.change24h||0).toFixed(1)}%</div>
+            <div class="feed-change" style="color:${isUp ? '#16c784' : '#f6465d'}">${isUp ? '+' : ''}${(c.change24h||0).toFixed(1)}%</div>
           </div>
         </div>`;
       }).join('');
@@ -3292,7 +3356,7 @@
          onmouseover="this.style.color='var(--cyan)';tickerPause(true)"
          onmouseout="this.style.color='';tickerPause(false)"
          onclick="window.open('${item.url}','_blank')"
-       >${item.title}</span><span style="color:rgba(0,245,196,0.3);padding:0 6px;">·</span>`
+       >${item.title}</span><span style="color:rgba(124,140,255,0.3);padding:0 6px;">·</span>`
     ).join('');
 
     el.innerHTML = makeSpans() + makeSpans(); // duplicate for loop
@@ -3390,9 +3454,9 @@
     if (!btn) return;
     const watched = isWatched(slug);
     btn.textContent  = watched ? '⭐ Watching' : '☆ Add to Watchlist';
-    btn.style.background = watched ? 'rgba(251,191,36,0.12)' : 'rgba(255,255,255,0.04)';
-    btn.style.borderColor = watched ? 'rgba(251,191,36,0.3)' : 'rgba(255,255,255,0.08)';
-    btn.style.color = watched ? '#fbbf24' : 'var(--muted2)';
+    btn.style.background = watched ? 'rgba(245,181,68,0.12)' : 'rgba(255,255,255,0.04)';
+    btn.style.borderColor = watched ? 'rgba(245,181,68,0.3)' : 'rgba(255,255,255,0.08)';
+    btn.style.color = watched ? '#f5b544' : 'var(--muted2)';
   }
 
   async function renderWatchlist() {
@@ -3402,7 +3466,7 @@
     if (list.length === 0) {
       el.innerHTML = `<div style="padding:30px 0;text-align:center;">
         <div style="font-size:32px;margin-bottom:8px;">⭐</div>
-        <div style="font-family:'Syne',sans-serif;font-size:13px;color:var(--text);margin-bottom:4px;">No collections saved yet</div>
+        <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:13px;color:var(--text);margin-bottom:4px;">No collections saved yet</div>
         <div style="font-size:11px;color:var(--muted2);">Use the 🔍 Search tab to find collections<br>then click "Add to Watchlist"</div>
       </div>`;
       return;
@@ -3450,8 +3514,8 @@
           <div class="feed-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
             <div class="feed-price" id="wl-floor-${item.slug}">${item.floorPrice ? item.floorPrice.toFixed(3) + ' ETH' : '—'}</div>
             <div style="display:flex;gap:4px;">
-              <button onclick="quickSearch('${item.slug}');switchNftTab('search')" style="font-size:9px;padding:2px 7px;background:rgba(0,245,196,0.08);border:1px solid rgba(0,245,196,0.2);border-radius:4px;color:var(--cyan);cursor:pointer;">Info</button>
-              <button onclick="removeFromWatch('${item.slug}')" style="font-size:9px;padding:2px 7px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:4px;color:#ef4444;cursor:pointer;">✕</button>
+              <button onclick="quickSearch('${item.slug}');switchNftTab('search')" style="font-size:9px;padding:2px 7px;background:rgba(124,140,255,0.08);border:1px solid rgba(124,140,255,0.2);border-radius:4px;color:var(--cyan);cursor:pointer;">Info</button>
+              <button onclick="removeFromWatch('${item.slug}')" style="font-size:9px;padding:2px 7px;background:rgba(246,70,93,0.06);border:1px solid rgba(246,70,93,0.15);border-radius:4px;color:#f6465d;cursor:pointer;">✕</button>
             </div>
           </div>
         </div>`).join('')}`;
@@ -3511,7 +3575,7 @@
     } catch (err) {
       results.innerHTML = `<div style="padding:16px 0;text-align:center;">
         <div style="font-size:28px;margin-bottom:8px;">🔍</div>
-        <div style="font-family:'Syne',sans-serif;font-size:13px;color:var(--text);margin-bottom:4px;">Collection not found</div>
+        <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:13px;color:var(--text);margin-bottom:4px;">Collection not found</div>
         <div style="font-size:11px;color:var(--muted2);">Try the exact OpenSea slug — e.g. <span style="color:var(--cyan)">boredapeyachtclub</span></div>
       </div>`;
     }
@@ -3539,7 +3603,7 @@
       <!-- Name + desc -->
       <div style="margin-top:24px;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-          <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--text);">${c.name}</span>
+          <span style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:15px;color:var(--text);">${c.name}</span>
           <a href="${c.openseaUrl}" target="_blank" style="color:var(--cyan);font-size:10px;text-decoration:none;opacity:0.7;" title="View on OpenSea">↗</a>
         </div>
         ${c.description ? `<div style="font-size:10px;color:var(--muted2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${c.description}</div>` : ''}
@@ -3547,17 +3611,17 @@
 
       <!-- Key stats grid -->
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;">
-        <div style="background:rgba(0,245,196,0.06);border:1px solid rgba(0,245,196,0.12);border-radius:8px;padding:8px 10px;">
+        <div style="background:rgba(124,140,255,0.06);border:1px solid rgba(124,140,255,0.12);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:0.1em;">Floor</div>
-          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--text);margin-top:2px;">${c.floorPrice ? c.floorPrice.toFixed(3) : '—'} <span style="font-size:10px;color:var(--muted2);">ETH</span></div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:15px;color:var(--text);margin-top:2px;">${c.floorPrice ? c.floorPrice.toFixed(3) : '—'} <span style="font-size:10px;color:var(--muted2);">ETH</span></div>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">24h Vol</div>
-          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);margin-top:2px;">${c.volume24h ? c.volume24h.toFixed(1) : '—'} ETH</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:13px;color:var(--text);margin-top:2px;">${c.volume24h ? c.volume24h.toFixed(1) : '—'} ETH</div>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">24h Sales</div>
-          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);margin-top:2px;">${c.sales24h || '—'}</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:13px;color:var(--text);margin-top:2px;">${c.sales24h || '—'}</div>
         </div>
       </div>
 
@@ -3565,19 +3629,19 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">7d Volume</div>
-          <div style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${vol7dStr}</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${vol7dStr}</div>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Avg Price</div>
-          <div style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${avgStr}</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${avgStr}</div>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Market Cap</div>
-          <div style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${mcStr}</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${mcStr}</div>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Total Volume</div>
-          <div style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${volTotStr}</div>
+          <div style="font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;color:var(--text);margin-top:2px;">${volTotStr}</div>
         </div>
       </div>
 
@@ -3585,11 +3649,11 @@
       <div style="display:flex;gap:6px;margin-top:2px;">
         <button id="watch-btn-${c.slug}"
           onclick="toggleWatch(_lastSearchResult)"
-          style="flex:1;padding:9px;background:${isWatched(c.slug) ? 'rgba(251,191,36,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${isWatched(c.slug) ? 'rgba(251,191,36,0.3)' : 'rgba(255,255,255,0.08)'};border-radius:8px;color:${isWatched(c.slug) ? '#fbbf24' : 'var(--muted2)'};font-family:'Syne',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.2s;">
+          style="flex:1;padding:9px;background:${isWatched(c.slug) ? 'rgba(245,181,68,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${isWatched(c.slug) ? 'rgba(245,181,68,0.3)' : 'rgba(255,255,255,0.08)'};border-radius:8px;color:${isWatched(c.slug) ? '#f5b544' : 'var(--muted2)'};font-family:'Space Grotesk','Inter',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.2s;">
           ${isWatched(c.slug) ? '⭐ Watching' : '☆ Add to Watchlist'}
         </button>
-        <a href="${c.openseaUrl}" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px;background:rgba(0,245,196,0.08);border:1px solid rgba(0,245,196,0.2);border-radius:8px;color:var(--cyan);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;text-decoration:none;transition:all 0.2s;"
-           onmouseover="this.style.background='rgba(0,245,196,0.15)'" onmouseout="this.style.background='rgba(0,245,196,0.08)'">
+        <a href="${c.openseaUrl}" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px;background:rgba(124,140,255,0.08);border:1px solid rgba(124,140,255,0.2);border-radius:8px;color:var(--cyan);font-family:'Space Grotesk','Inter',sans-serif;font-size:11px;font-weight:600;text-decoration:none;transition:all 0.2s;"
+           onmouseover="this.style.background='rgba(124,140,255,0.15)'" onmouseout="this.style.background='rgba(124,140,255,0.08)'">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           OpenSea
         </a>
@@ -3609,7 +3673,7 @@
         const chg    = c.change24h ?? 0;
         const isUp   = chg >= 0;
         const chgStr = (isUp ? '+' : '') + chg.toFixed(1) + '%';
-        const chgCol = isUp ? '#22c55e' : '#ef4444';
+        const chgCol = isUp ? '#16c784' : '#f6465d';
         return `<div class="feed-item" onclick="window.open('${c.openseaUrl}','_blank')">
           <div class="feed-thumb">${c.image ? `<img src="${c.image}" loading="lazy" onerror="this.parentElement.textContent='🖼'">` : '🖼'}</div>
           <div class="feed-body">
@@ -3645,7 +3709,7 @@
         </div>
         <div class="feed-right">
           <div class="feed-price">${c.floor} ETH</div>
-          <div class="feed-change" style="color:${isUp ? '#22c55e' : '#ef4444'}">${isUp ? '+' : ''}${c.chg}%</div>
+          <div class="feed-change" style="color:${isUp ? '#16c784' : '#f6465d'}">${isUp ? '+' : ''}${c.chg}%</div>
         </div>
       </div>`;
     }).join('');
@@ -3759,6 +3823,7 @@
       if (!strip) return;
 
       if (count) count.textContent = nfts.length + ' total';
+      if (typeof ovNftStats === 'function') ovNftStats(nfts);
 
       if (nfts.length === 0) {
         strip.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:10px 0;">No NFTs found in wallet.</div>';
@@ -3766,13 +3831,13 @@
       }
 
       const gradients = [
-        'linear-gradient(135deg,#0d2a22,#00f5c4)',
+        'linear-gradient(135deg,#0d2a22,#7c8cff)',
         'linear-gradient(135deg,#1a0a2e,#7b5ea7)',
         'linear-gradient(135deg,#1a0a1a,#e040fb)',
         'linear-gradient(135deg,#0a1a2a,#00bcd4)',
         'linear-gradient(135deg,#1a1a0a,#ffd600)',
         'linear-gradient(135deg,#1a0a10,#f7931a)',
-        'linear-gradient(135deg,#0a1a10,#22c55e)',
+        'linear-gradient(135deg,#0a1a10,#16c784)',
         'linear-gradient(135deg,#1a1020,#e040fb)',
       ];
 
@@ -3855,10 +3920,10 @@
   function tvUrl(sym) { return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('CRYPTO:' + sym + 'USD'); }
   function sparkSvg(sym) {
     const d = MK_SPARKS[sym];
-    if (!d || d.length < 3) return '<a class="mk-spark" href="' + tvUrl(sym) + '" target="_blank" rel="noopener" title="Open full chart on TradingView" style="color:var(--muted);font-size:11px">chart</a>';
+    if (!d || d.length < 3) return '<a class="mk-spark" href="' + tvUrl(sym) + '" target="_blank" rel="noopener" title="Open full chart on TradingView" style="color:var(--muted);font-size:11px">Chart ↗</a>';
     const w = 110, ht = 32, mn = Math.min(...d), mx = Math.max(...d), rg = (mx - mn) || 1;
     const pts = d.map((v, i) => (i / (d.length - 1) * w).toFixed(1) + ',' + (ht - 2 - (v - mn) / rg * (ht - 4)).toFixed(1)).join(' ');
-    const col = d[d.length - 1] >= d[0] ? '#22c55e' : '#ef4444';
+    const col = d[d.length - 1] >= d[0] ? '#16c784' : '#f6465d';
     return '<a class="mk-spark" href="' + tvUrl(sym) + '" target="_blank" rel="noopener" title="Open full ' + sym + ' chart on TradingView"><svg width="' + w + '" height="' + ht + '" viewBox="0 0 ' + w + ' ' + ht + '"><polyline fill="none" stroke="' + col + '" stroke-width="1.5" points="' + pts + '"/></svg></a>';
   }
   function sortMarkets(key) {
@@ -4621,7 +4686,7 @@
   let AN_W = (() => { try { return { ...AN_DEFAULT_W, ...JSON.parse(localStorage.getItem('cipher_analyze_weights') || '{}') }; } catch (e) { return { ...AN_DEFAULT_W }; } })();
   let AN_DATA = null, AN_SYM = null, AN_SAVE_T = null;
   const anEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const anCol = v => v >= 60 ? '#22c55e' : v >= 40 ? '#eab308' : '#ef4444';
+  const anCol = v => v >= 60 ? '#16c784' : v >= 40 ? '#eab308' : '#f6465d';
   function anLabel(v) { return v >= 75 ? 'Strong Buy' : v >= 60 ? 'Buy' : v >= 40 ? 'Neutral' : v >= 25 ? 'Sell' : 'Strong Sell'; }
   function anSaveWeights() {
     try { localStorage.setItem('cipher_analyze_weights', JSON.stringify(AN_W)); } catch (e) {}
@@ -4664,7 +4729,7 @@
     [25, 50, 75, 100].forEach(l => { g += '<polygon points="' + AN_KEYS.map((_, i) => pt(i, l).join(',')).join(' ') + '" fill="none" stroke="rgba(128,128,128,.25)"/>'; });
     AN_KEYS.forEach((_, i) => { const p = pt(i, 100); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="rgba(128,128,128,.25)"/>'; });
     const vals = AN_KEYS.map(([k]) => S[k] && S[k].available ? S[k].score : 0);
-    g += '<polygon points="' + vals.map((v, i) => pt(i, v).join(',')).join(' ') + '" fill="rgba(0,245,196,.18)" stroke="var(--cyan)" stroke-width="2"/>';
+    g += '<polygon points="' + vals.map((v, i) => pt(i, v).join(',')).join(' ') + '" fill="rgba(124,140,255,.18)" stroke="var(--cyan)" stroke-width="2"/>';
     vals.forEach((v, i) => { const p = pt(i, v); g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="var(--cyan)"/>'; });
     const lp = [[cx, 22, 'middle'], [cx + R + 10, cy + 4, 'start'], [cx, cy + R + 22, 'middle'], [cx - R - 10, cy + 4, 'end']];
     AN_KEYS.forEach(([k, n], i) => { const ok = S[k] && S[k].available; g += '<text x="' + lp[i][0] + '" y="' + lp[i][1] + '" text-anchor="' + lp[i][2] + '" font-size="12" fill="currentColor" opacity="' + (ok ? .9 : .4) + '">' + n + (ok ? ' ' + S[k].score : ' n/a') + '</text>'; });
@@ -4677,7 +4742,7 @@
     if (!au) return us;
     return (typeof SETTINGS !== 'undefined' && SETTINGS.currency === 'AUD') ? au + ' <span style="color:var(--muted);font-size:13px">' + us + '</span>' : us + ' <span style="color:var(--muted);font-size:13px">' + au + '</span>';
   }
-  const anPct = (v, l) => v == null ? '' : '<span style="color:' + (v >= 0 ? '#22c55e' : '#ef4444') + '">' + (v >= 0 ? '▲ +' : '▼ ') + v.toFixed(2) + '% ' + l + '</span>';
+  const anPct = (v, l) => v == null ? '' : '<span style="color:' + (v >= 0 ? '#16c784' : '#f6465d') + '">' + (v >= 0 ? '▲ +' : '▼ ') + v.toFixed(2) + '% ' + l + '</span>';
   function anRender() {
     const d = AN_DATA, S = d.scores, o = anOverall();
     const avail = AN_KEYS.filter(([k]) => S[k] && S[k].available);
@@ -4736,6 +4801,104 @@
       } catch (e) { console.error(e); }
       history.replaceState(null, '', location.pathname + location.search);
     });
+  })();
+</script>
+<script>
+  // Overview figures from real data only (Dec 2026 redesign): holdings, wallet NFTs, market cap, paper bots.
+  (function () {
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var money = function (n) { return '$' + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    function ovExtras(data) {
+      var total = 0, prev = 0, vals = {};
+      Object.keys(HOLDINGS).forEach(function (sym) {
+        var qty = HOLDINGS[sym], i = data[sym];
+        if (!i || !(qty > 0) || !isFinite(i.price)) return;
+        var v = i.price * qty, c = i.change_24h || 0;
+        total += v; vals[sym] = v; prev += v / (1 + c / 100);
+      });
+      var ch = total - prev, pct = prev > 0 ? ch / prev * 100 : 0;
+      var sub = document.getElementById('ov-port-sub');
+      if (sub) {
+        if (total > 0) { sub.textContent = (ch >= 0 ? '▲ +' : '▼ −') + money(ch) + ' (' + (pct >= 0 ? '+' : '−') + Math.abs(pct).toFixed(2) + '%) in 24h'; sub.style.color = ch >= 0 ? 'var(--up)' : 'var(--down)'; }
+        else { sub.innerHTML = '<a href="#" class="panel-link" onclick="openHoldings(); return false;">Add your coins</a> to track them'; sub.style.color = ''; }
+      }
+      var g = document.getElementById('greet-change');
+      if (g) g.innerHTML = total > 0 ? 'Your coins are <span style="color:' + (ch >= 0 ? 'var(--up)' : 'var(--down)') + '">' + (pct >= 0 ? 'up ' : 'down ') + Math.abs(pct).toFixed(2) + '%</span> in 24h &nbsp;·&nbsp; ' : '';
+      document.querySelectorAll('.donut-card').forEach(function (card, i) {
+        var sym = ['BTC', 'ETH', 'SOL'][i]; if (!sym || card.id === 'ov-nft-card') return;
+        var share = total > 0 ? (vals[sym] || 0) / total * 100 : null;
+        var p = card.querySelector('.donut-pct'), fg = card.querySelector('.donut-fg');
+        if (p) p.textContent = share == null ? '—' : Math.round(share) + '%';
+        if (fg) fg.setAttribute('stroke-dashoffset', (175.93 * (1 - (share || 0) / 100)).toFixed(2));
+        card.title = share == null ? 'Ring shows the share of your coins (add holdings to fill it)' : sym + ' is ' + share.toFixed(1) + '% of your coins';
+      });
+    }
+    window.ovExtras = ovExtras;
+    if (typeof updateStatCards === 'function') {
+      var orig = updateStatCards;
+      window.updateStatCards = function (d) { orig(d); try { ovExtras(d); } catch (e) { console.warn('[CIPHER] overview', e.message); } };
+    }
+    try { if (typeof liveData !== 'undefined' && Object.keys(liveData).length) ovExtras(liveData); } catch (e) {}
+
+    window.ovNftStats = function (nfts) {
+      var eth = 0, cols = {};
+      nfts.forEach(function (n) { eth += (n.floorPrice || 0); var k = n.collectionName || n.collection || n.contractAddress; if (k) cols[k] = 1; });
+      var nc = Object.keys(cols).length;
+      var set = function (id, t) { var el = document.getElementById(id); if (el) el.textContent = t; };
+      set('ov-nft-count', nfts.length);
+      set('ov-nft-sub', nc ? nc + ' collections in your wallet' : 'in your wallet');
+      set('ov-nftv', eth > 0 ? eth.toFixed(2) + ' ETH' : '—');
+      set('ov-nftv-sub', 'Floor × qty · ' + nfts.length + ' NFTs');
+    };
+
+    async function ovGlobal() {
+      try {
+        var j = await (await fetch('/api/global')).json(); if (!j.ok || !j.data) return;
+        var d = j.data, el = document.getElementById('ov-mcap'), s = document.getElementById('ov-mcap-sub');
+        if (!isFinite(d.total_market_cap) || !d.total_market_cap) return;
+        if (el) el.textContent = 'US' + mkUsd(d.total_market_cap);
+        if (s) s.textContent = [isFinite(d.btc_dominance) && d.btc_dominance ? 'BTC dominance ' + Number(d.btc_dominance).toFixed(1) + '%' : '', d.total_volume_24h ? '24h volume US' + mkUsd(d.total_volume_24h) : ''].filter(Boolean).join(' · ');
+      } catch (e) { console.warn('[CIPHER] global', e.message); }
+    }
+    async function ovBots() {
+      var box = document.getElementById('ov-bots'); if (!box) return;
+      try {
+        var j = await (await fetch('/api/paper')).json(); if (!j.ok) throw new Error(j.error || 'No data');
+        var st = Object.keys(j.strategies || {}).map(function (k) { return j.strategies[k]; });
+        var eq = 0, start = 0;
+        var rows = st.map(function (s) {
+          eq += s.equity || 0; start += s.start || 0;
+          var up = (s.pnl || 0) >= 0;
+          return '<div class="ov-bot' + (s.off ? ' off' : '') + '" title="' + esc(s.name) + ': ' + (s.trades || 0) + ' closed trades"><span class="n">' + esc(s.name) + '</span><span class="v">US$' + Math.round(s.equity || 0).toLocaleString() + '</span><span class="p ' + (up ? 'up' : 'down') + '">' + (up ? '+' : '−') + Math.abs(s.pnlPct || 0).toFixed(1) + '%</span></div>';
+        }).join('');
+        var tp = start ? (eq - start) / start * 100 : 0;
+        box.innerHTML = (st.length ? '<div class="ov-bots-total"><span>All bots</span><b>US$' + Math.round(eq).toLocaleString() + '</b><span class="' + (tp >= 0 ? 'up' : 'down') + '">' + (tp >= 0 ? '+' : '−') + Math.abs(tp).toFixed(1) + '% since start</span></div>' : '') + (rows || '<div class="ov-bots-empty">No strategies yet</div>');
+      } catch (e) { box.innerHTML = '<div class="ov-bots-empty">Could not load paper bots: ' + esc(e.message) + '</div>'; }
+    }
+    var ovVisible = function () { var o = document.getElementById('view-overview'); return !document.hidden && o && !o.classList.contains('hidden'); };
+    ovGlobal(); ovBots();
+    setInterval(function () { if (ovVisible()) { ovGlobal(); ovBots(); } }, 300000);
+
+    // Header search opens Analyze for the coin typed
+    var ts = document.getElementById('top-search');
+    if (ts) ts.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var v = ts.value.trim().replace(/^\$/, '').replace(/[^A-Za-z0-9]/g, '');
+      if (v) { openAnalyze(v); ts.value = ''; ts.blur(); }
+    });
+    document.querySelectorAll('.icon-btn[role=button]').forEach(function (el) {
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    });
+
+    // Bottom nav follows the sidebar's active item
+    var main = ['overview', 'markets', 'paper', 'analyze'];
+    function bnavSync() {
+      var a = document.querySelector('.sidebar .nav-item.active'), v = a && a.id ? a.id.replace('nav-', '') : '';
+      document.querySelectorAll('#bnav [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v || (b.dataset.v === 'more' && !!v && main.indexOf(v) < 0)); });
+    }
+    var sb = document.getElementById('sidebar');
+    if (sb && window.MutationObserver) new MutationObserver(bnavSync).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    bnavSync();
   })();
 </script>
 </body>

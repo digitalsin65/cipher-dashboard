@@ -132,3 +132,14 @@ cipher-dashboard/
 # cipher-dashboard
 Crypto and NFTs dashboard
 >>>>>>> 4354a52f0e9b540047892f0ec43b2567741f87c1
+
+## Design (Dec 2026 refresh)
+
+The front end uses a midnight theme with one indigo accent (`#7c8cff`). Green (`#16c784`) and red (`#f6465d`) are kept for profit and loss only. Text is set in Inter, figures in Space Grotesk with tabular numbers, and the ticker in JetBrains Mono. On phones there is a bottom tab bar (Overview, Markets, Paper, Analyze, More).
+Every number on the Overview comes from live data the app already has: holdings, the wallet's NFTs, `/api/global` and `/api/paper`. Nothing is made up.
+
+The CSS is our own. These open-source projects and public designs inspired it:
+- TailAdmin free dashboard (MIT): https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template
+- Strata Pro crypto UI: https://github.com/bymilon/strata-pro-crypto-ui
+- Dribbble, "Xiro – Dark Mode Crypto Trading Dashboard": https://dribbble.com/shots/26951200-Xiro-Dark-Mode-Crypto-Trading-Dashboard-UI-Design
+- Pikka fintech palettes, for the gain and loss colour tokens: https://pikka.app/blog/10-fintech-banking-app-ui-color-palettes
