@@ -1295,6 +1295,43 @@
     .header-actions .pill-btn { font-size: 12px; }
   }
 
+
+  /* ═══ Mobile layout fixes, 18 Dec 2026 ═══ */
+  /* .main had overflow-x: hidden, which makes it a scroll container, so the sticky header never stuck
+     and scrolled away while the fixed ☰ button stayed, landing on top of page controls. clip keeps the
+     horizontal guard without breaking position: sticky. */
+  .main { overflow-x: clip; }
+  @media (max-width: 900px) {
+    /* Markets, Paper, History and the other tabs have no sticky header, so give the fixed ☰ button a solid
+       full-width bar to sit in; content scrolling up disappears behind the bar instead of under the button. */
+    .nav-toggle::before {
+      content: ''; position: fixed; top: 0; left: 0; right: 0; height: 62px; z-index: -1; pointer-events: none;
+      background: var(--bg); border-bottom: 1px solid var(--border); display: none;
+    }
+    body:not(:has(#view-overview:not(.hidden))) .nav-toggle::before { display: block; }
+    /* The redesign's ".mk-table { overflow: hidden }" came after the mobile rule and stopped tables
+       scrolling sideways, so right-hand columns were cut off. Let wide tables scroll inside their card. */
+    .mk-table { display: block; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .mk-table.ml-hist { display: table; }
+    /* Wide paper-trading tables stretched their card past the screen edge; keep cards at screen width
+       and scroll the tables inside the card instead. */
+    .pt-cards { grid-template-columns: minmax(0, 1fr); }
+    .pt-card, #pt-out, #ml-out { min-width: 0; max-width: 100%; }
+    .pt-card .mk-table { width: 100%; }
+    .pt-card h3, .pt-rule, .pt-card div, .pt-card small, .pt-card a { overflow-wrap: anywhere; }
+    /* Bottom clearance: keep the end of every page above the fixed ticker and bottom tab bar. */
+    body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 520px) {
+    /* Overview > Favourites: fit star, coin, price, 24h and 7d on screen; the 7d chart and market cap
+       stay available in Markets (and tapping a row opens Analyze). */
+    #view-fav .mk-table { display: table; width: 100%; overflow: hidden; table-layout: auto; }
+    #view-fav .mk-table th:nth-child(n+6), #view-fav .mk-table td:nth-child(n+6) { display: none; }
+    #view-fav .mk-table th, #view-fav .mk-table td { padding: 10px 7px; font-size: 12.5px; }
+    #view-fav .mk-pin th:nth-child(1), #view-fav .mk-pin td:nth-child(1) { position: static; width: 30px; min-width: 30px; max-width: 30px; padding-left: 8px; padding-right: 0; }
+    #view-fav .mk-pin th:nth-child(2), #view-fav .mk-pin td:nth-child(2) { position: static; max-width: none; box-shadow: none; }
+    #view-fav .mk-table .mk-sym { margin-left: 4px; }
+  }
 </style>
 </head>
 <body>

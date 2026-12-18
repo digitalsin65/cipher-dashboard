@@ -230,6 +230,15 @@
     .bnav .on { color: var(--cyan); }
   }
 
+
+  /* Mobile layout fixes, 18 Dec 2026: let the page header stick again so the fixed ☰ button never
+     sits on top of page content (overflow-x: hidden on .main stopped position: sticky). */
+  .main { overflow-x: clip; }
+  @media (max-width: 900px) { body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+  @media (max-width: 900px) {
+    /* The ☰ button is fixed at the top-left; keep a solid bar behind it so scrolled content never shows through or collides with it. */
+    .page-header { position: sticky; top: 0; z-index: 50; background: var(--bg); padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  }
 </style>
 </head>
 <body>
