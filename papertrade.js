@@ -204,16 +204,16 @@ const STRATS = {
   fresh: {
     name: 'Fresh launches',
     positionUsd: 50,
-    rule: 'US$50 per trade since 21 Nov. Stricter rules since 18 Nov: pair 1 h to 24 h old (survived its first hour), liquidity at least US$20k and at least 8% of market cap, market cap US$50k to US$5M, 1 h volume at least US$25k and at least 1.5x liquidity from at least 150 trades, more buys than sells in the last 1 h, up 20% to 100% in the last hour (since 7 Dec; coins up less than 20% lost most of the money), and up over the last 6 h. Also needs at least 300 holders with the top 10 wallets holding 25% or less.',
+    rule: 'US$50 per trade since 21 Nov. Tightened 21 Dec: pair 1 h to 24 h old (survived its first hour), liquidity at least US$25k and at least 8% of market cap, market cap US$100k to US$5M, 1 h volume at least 4x liquidity from at least 150 trades (sub-4x turnover, sub-US$25k pools and sub-US$100k caps drove most losses and rugs), more buys than sells in the last 1 h, up 20% to 100% in the last hour, and up over the last 6 h. Also needs at least 300 holders with the top 10 wallets holding 25% or less.',
     pick(p, ageH) {
       const liq = p.liquidity?.usd || 0, mc = p.marketCap || p.fdv || 0;
       const t1 = p.txns?.h1 || {};
       const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0;
-      return ageH >= 1 && ageH <= 24 && liq >= 20000 && mc >= 50000 && mc <= 5e6 && liq >= mc * 0.08 &&
+      return ageH >= 1 && ageH <= 24 && liq >= 25000 && mc >= 100000 && mc <= 5e6 && liq >= mc * 0.08 &&
         (p.volume?.h1 || 0) >= 25000 && ((t1.buys || 0) + (t1.sells || 0)) >= 150 &&
         t1.buys > t1.sells && ch1 >= 20 && ch1 <= 100 && ch6 > 0 &&
-        // since 7 Dec: 1 h volume at least 1.5x liquidity (slow, thin-volume entries lost most of the money)
-        (p.volume?.h1 || 0) >= liq * 1.5;
+        // since 21 Dec: 1 h volume at least 4x liquidity, liq >= US$25k, mc >= US$100k (under 4x turnover lost US$413 across 35 trades; 4x+ made money)
+        (p.volume?.h1 || 0) >= liq * 4;
     },
     // extra checks on top of the shared RugCheck rules
     extra(info) {
@@ -226,7 +226,7 @@ const STRATS = {
   trending: {
     name: 'Trending coins',
     positionUsd: 50,
-    rule: 'US$50 per trade (was US$100 until 3 Dec). Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even. It skips coins Trending + chart signals holds or traded in the last 24 h.',
+    rule: 'US$50 per trade (was US$100 until 3 Dec). Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even. It skips coins Trending + chart signals holds or traded in the last 24 h (Chart checks qualifying coins first, and Trending takes the ones Chart skips).',
     pick(p, ageH) {
       const liq = p.liquidity?.usd || 0, t1 = p.txns?.h1 || {};
       const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0, ch24 = p.priceChange?.h24 ?? 0;
@@ -237,7 +237,7 @@ const STRATS = {
   chart: {
     name: 'Trending + chart signals',
     positionUsd: 50,
-    rule: 'Added 19 Nov, US$50 per trade (was US$100 until 3 Dec): same coins as Trending coins, but only buys when the 5 min and 15 min charts both agree. 5 min chart: RSI(14) between 50 and 70 and rising, MACD(12,26,9) above its signal line, and volume over the last 3 candles at least 1.2x the 20 before. 15 min chart: RSI between 50 and 70, MACD above its signal line and the gap widening. Sells like Trending coins. It never opens a coin that Trending coins holds or has traded in the last 24 h (and Trending skips coins Chart holds or traded in the last 24 h), so the two don\'t double up on the same coin.',
+    rule: 'Added 19 Nov, US$50 per trade (was US$100 until 3 Dec): same coins as Trending coins, but only buys when the 5 min and 15 min charts both agree. 5 min chart: RSI(14) between 50 and 70 and rising, MACD(12,26,9) above its signal line, and volume over the last 3 candles at least 1.2x the 20 before. 15 min chart: RSI between 50 and 70, MACD above its signal line and the gap widening. Sells like Trending coins. Checks qualifying coins before Trending coins (since 21 Dec) so Trending doesn\'t lock it out; neither opens a coin the other holds or traded in the last 24 h.',
     chart: true,
     pick(p, ageH) { return STRATS.trending.pick(p, ageH); },
   },
@@ -459,6 +459,14 @@ function onCooldown(st, token, symbol, now = Date.now()) {
 // Trending and Trending + chart pick the same coins, so they must not double up: a coin one of them holds, or closed in the last 24 h
 // (any result, matched by address or ticker), is off limits to the other. Fresh and Copy are independent.
 const SHARED_GROUP = ['trending', 'chart'];
+// Scan chart before trending so Trending + chart signals gets first look at coins with 5 m + 15 m confirmation;
+// coins that fail the chart check still fall through to Trending coins instead of Trending locking Chart out.
+function scanOrder() {
+  const keys = Object.keys(STRATS);
+  const ci = keys.indexOf('chart'), ti = keys.indexOf('trending');
+  if (ci > ti && ti >= 0) { keys.splice(ci, 1); keys.splice(ti, 0, 'chart'); }
+  return keys;
+}
 function sharedBlocked(strategies, key, token, symbol, now = Date.now()) {
   if (!SHARED_GROUP.includes(key)) return false;
   const sk = symbol ? symKey(symbol) : null;
@@ -540,7 +548,8 @@ async function scan() {
     const copySignals = copy.signals(now);
     if (copySignals.length) addrs = [...new Set([...addrs, ...copySignals.map(x => x.mint)])];
     const pairs = await pairsFor(addrs);
-    strats: for (const [key, def] of Object.entries(STRATS)) {
+    strats: for (const key of scanOrder()) {
+      const def = STRATS[key];
       if (def.kind === 'lev' || def.kind === 'hl') continue; // the leverage and copy-traders accounts run on their own timers (leverage.js, hlcopy.js)
       if (def.off) continue; // turned off: open trades are still managed in checkPrices, but nothing new is bought
       const st = S.strategies[key], held = heldBy[key], pos = def.positionUsd || POSITION_USD;
@@ -740,6 +749,7 @@ module.exports._closeTrade = closeTrade; // used by tests
 module.exports._dropDuplicateCloses = dropDuplicateCloses; // used by tests
 module.exports._onCooldown = onCooldown; // used by tests
 module.exports._sharedBlocked = sharedBlocked; // used by tests
+module.exports._scanOrder = scanOrder; // used by tests
 module.exports._pruneCooldowns = pruneCooldowns; // used by tests
 module.exports._STRATS = STRATS; // used by tests
 module.exports._retireRemovedStrategies = retireRemovedStrategies; // used by tests
