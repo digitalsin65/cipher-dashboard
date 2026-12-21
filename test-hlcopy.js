@@ -80,19 +80,21 @@ assert.strictEqual(H.leaderExit(t, { ETH: { side: 'short' } }), 'Copied trader f
 const sum = H.summarise({ cash: 900, open: [{ ...t, lastPrice: 1530 }], closed: [] });
 near(sum.open[0].movePct, 2, '+2% price'); near(sum.open[0].upnl, 10 - 0.25 - (500 / 1500) * 1530 * 0.0005, 'unrealised net of both fees');
 
-// ---- Adding the strategy to an existing paper file keeps the old history and starts it at US$1,000 ----
+// ---- Loading an old paper file retires the old strategies (archived) and starts the four new leverage strategies at US$1,000 ----
 {
-  const fs = require('fs'), F = require('os').tmpdir() + '/paper-hltest-' + process.pid + '.json';
-  const old = { started: T0, seen: {}, strategies: { fresh: { cash: 804, open: [], closed: [{ pnl: -5, exitAt: T0 }] }, lev: { cash: 1356, open: [], closed: [] } } };
+  const fs = require('fs'), os = require('os'), F = os.tmpdir() + '/paper-hltest-' + process.pid + '.json';
+  const old = { started: T0, seen: {}, strategies: { fresh: { cash: 804, open: [], closed: [{ pnl: -5, exitAt: T0 }] }, lev: { cash: 1356, open: [], closed: [] }, hlcopy: { cash: 950, open: [], closed: [] } } };
   fs.writeFileSync(F, JSON.stringify(old));
   process.env.PAPER_FILE = F;
   const pt = require('./papertrade');
   const S = pt._state();
-  near(S.strategies.hlcopy.cash, 1000, 'new strategy starts with US$1,000');
-  near(S.strategies.fresh.cash, 804, 'existing strategy untouched'); assert.strictEqual(S.strategies.fresh.closed.length, 1, 'history kept');
-  assert.ok(pt._ownTimer('hlcopy') && pt._ownTimer('lev') && !pt._ownTimer('fresh'), 'copy-traders account is not touched by the meme price check');
-  assert.strictEqual(pt._STRATS.hlcopy.kind, 'hl');
-  for (const f of fs.readdirSync(require('os').tmpdir())) if (f.startsWith('paper-hltest-' + process.pid)) try { fs.unlinkSync(require('os').tmpdir() + '/' + f); } catch (e) {}
+  assert.deepStrictEqual(Object.keys(S.strategies).sort(), ['brk', 'maj', 'rev', 'sqz'], 'old strategies retired');
+  for (const k of Object.keys(S.strategies)) { near(S.strategies[k].cash, 1000, k + ' starts with US$1,000'); assert.strictEqual(S.strategies[k].closed.length, 0); }
+  assert.ok(fs.readdirSync(os.tmpdir()).some(f => f.startsWith('paper-hltest-' + process.pid + '.json.retired-')), 'retired strategies archived to their own file');
+  const arch = JSON.parse(fs.readFileSync(os.tmpdir() + '/' + fs.readdirSync(os.tmpdir()).find(f => f.startsWith('paper-hltest-' + process.pid + '.json.retired-')), 'utf8'));
+  near(arch.strategies.fresh.cash, 804, 'archive keeps the old history');
+  assert.ok(['brk', 'maj', 'rev', 'sqz'].every(k => pt._ownTimer(k)), 'new strategies are not touched by the meme price check');
+  for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith('paper-hltest-' + process.pid)) try { fs.unlinkSync(os.tmpdir() + '/' + f); } catch (e) {}
 }
 
 console.log('test-hlcopy: all passed');

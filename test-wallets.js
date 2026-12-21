@@ -195,12 +195,13 @@ assert.ok(!C.isFreshScore({ historyTx: 35, ageDays: 2.5 }) && C.isFreshScore({ h
   process.env.PAPER_FILE = F;
   global.__PAPER_TIMERS = []; // don't start the trading timers
   const pt = require('./papertrade');
-  assert.strictEqual(pt._state().strategies.fresh.cash, 777, 'restored from backup instead of starting blank');
+  assert.strictEqual(Object.keys(pt._state().strategies).sort().join(), 'brk,maj,rev,sqz', 'backup restored, retired meme strategy dropped, new strategies started');
+  assert.strictEqual(pt._state().strategies.brk.cash, 1000, 'new strategy starts at US$1,000');
   assert.ok(fs.readdirSync(os.tmpdir()).some(f => f.startsWith('paper-wallettest-' + process.pid + '.json.unreadable-')), 'unreadable file kept');
   const routes = {}; pt({ get: () => {}, post: (p, fn) => { routes[p] = fn; } });
   routes['/api/paper/reset']({}, { json: () => {} });
-  assert.strictEqual(pt._state().strategies.fresh.cash, 1000, 'trades reset');
-  assert.ok(pt._state().copy.watch.GOODW, 'watched wallets survive a Reset');
+  assert.strictEqual(pt._state().strategies.brk.cash, 1000, 'trades reset');
+  assert.deepStrictEqual(Object.keys(pt._state().strategies).sort(), ['brk', 'maj', 'rev', 'sqz'], 'reset starts the four new strategies');
   assert.ok(fs.readdirSync(os.tmpdir()).some(f => f.startsWith('paper-wallettest-' + process.pid + '.json.before-reset-')), 'copy kept before Reset');
   for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith('paper-wallettest-' + process.pid)) fs.unlinkSync(path.join(os.tmpdir(), f));
   console.log('copy wallets: all tests passed');

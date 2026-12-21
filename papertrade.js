@@ -200,84 +200,40 @@ async function chartCheck(p) {
   }
 }
 
-const STRATS = {
-  fresh: {
-    name: 'Fresh launches',
-    positionUsd: 50,
-    rule: 'US$50 per trade since 21 Nov. Tightened 21 Dec: pair 1 h to 24 h old (survived its first hour), liquidity at least US$25k and at least 8% of market cap, market cap US$100k to US$5M, 1 h volume at least 4x liquidity from at least 150 trades (sub-4x turnover, sub-US$25k pools and sub-US$100k caps drove most losses and rugs), more buys than sells in the last 1 h, up 20% to 100% in the last hour, and up over the last 6 h. Also needs at least 300 holders with the top 10 wallets holding 25% or less.',
-    pick(p, ageH) {
-      const liq = p.liquidity?.usd || 0, mc = p.marketCap || p.fdv || 0;
-      const t1 = p.txns?.h1 || {};
-      const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0;
-      return ageH >= 1 && ageH <= 24 && liq >= 25000 && mc >= 100000 && mc <= 5e6 && liq >= mc * 0.08 &&
-        (p.volume?.h1 || 0) >= 25000 && ((t1.buys || 0) + (t1.sells || 0)) >= 150 &&
-        t1.buys > t1.sells && ch1 >= 20 && ch1 <= 100 && ch6 > 0 &&
-        // since 21 Dec: 1 h volume at least 4x liquidity, liq >= US$25k, mc >= US$100k (under 4x turnover lost US$413 across 35 trades; 4x+ made money)
-        (p.volume?.h1 || 0) >= liq * 4;
-    },
-    // extra checks on top of the shared RugCheck rules
-    extra(info) {
-      const r = [];
-      if (info && info.holders < 300) r.push('Only ' + info.holders + ' holders (fresh launches need 300)');
-      if (info && info.top10 > 25) r.push('Top 10 wallets hold ' + info.top10.toFixed(0) + '% (fresh launches allow 25%)');
-      return r;
-    },
-  },
-  trending: {
-    name: 'Trending coins',
-    positionUsd: 50,
-    rule: 'US$50 per trade (was US$100 until 3 Dec). Pair over 24 h old, liquidity at least US$50k, 24 h volume at least US$250k and 1 h volume at least US$25k (so we skip dead-cat bounces on bled-out charts with leftover daily volume), up 5% to 60% in the last hour and up over the last 6 h, not down more than 20% over the last 24 h, more buys than sells in the last hour. Sells on the shared tight stops and cuts a dead, fading or stalled chart instead of waiting 48 h. If a trade has reached the +8% break-even stop but hasn\'t made a new high for 6 h, it is sold as stalled after break-even. It skips coins Trending + chart signals holds or traded in the last 24 h (Chart checks qualifying coins first, and Trending takes the ones Chart skips).',
-    pick(p, ageH) {
-      const liq = p.liquidity?.usd || 0, t1 = p.txns?.h1 || {};
-      const ch1 = p.priceChange?.h1 ?? 0, ch6 = p.priceChange?.h6 ?? 0, ch24 = p.priceChange?.h24 ?? 0;
-      return ageH >= 24 && liq >= 50000 && (p.volume?.h24 || 0) >= 250000 && (p.volume?.h1 || 0) >= 25000 &&
-        ch1 >= 5 && ch1 <= 60 && ch6 > 0 && ch24 > -20 && t1.buys > t1.sells;
-    },
-  },
-  chart: {
-    name: 'Trending + chart signals',
-    positionUsd: 50,
-    rule: 'Added 19 Nov, US$50 per trade (was US$100 until 3 Dec): same coins as Trending coins, but only buys when the 5 min and 15 min charts both agree. 5 min chart: RSI(14) between 50 and 70 and rising, MACD(12,26,9) above its signal line, and volume over the last 3 candles at least 1.2x the 20 before. 15 min chart: RSI between 50 and 70, MACD above its signal line and the gap widening. Sells like Trending coins. Checks qualifying coins before Trending coins (since 21 Dec) so Trending doesn\'t lock it out; neither opens a coin the other holds or traded in the last 24 h.',
-    chart: true,
-    pick(p, ageH) { return STRATS.trending.pick(p, ageH); },
-  },
-  copy: {
-    name: 'Copy smart wallets',
-    kind: 'copy',
-    positionUsd: 50,
-    rule: 'Added 22 Nov, US$50 per trade. Watches 10 to 30 Solana wallets that we scored ourselves from their recent on-chain swaps: at least 50% of closed trades in profit, at least 10 closed trades, positive realised P/L, not a bot (under 300 transactions a day), and at least one successful swap in the last 24 hours. A watched wallet with no successful swap for 48 hours is dropped (it can come back when it trades again). Buys when any watched wallet buys a coin of at least 0.2 SOL, and only once per coin (repeat buys or a second wallet buying the same coin do not open another position). Skips it if the price is already up more than 50% since the first wallet bought. The coin must still pass the socials and RugCheck checks and the 24 h no-rebuy rule. Sells like the other meme strategies (stop -20%, break-even at +8%, then a 12% trailing stop that tightens to 10% after a +25% peak, take profit +50%, and it cuts a dead or stalled chart, or a trade that hasn\'t made a new high for 6 h after reaching break-even), and also sells when the wallet it copied has sold, or when most of them have sold if more than one bought. Wallets that turn bad on a re-check are dropped.',
-  },
-  hlcopy: {
-    name: 'Copy top crypto traders',
-    kind: 'hl',
-    rule: 'Added 7 Dec. Paper only, 5x leverage. Copies 10 to 20 traders on Hyperliquid, a big crypto exchange where every account\'s positions are public. Once a day it reads the Hyperliquid leaderboard and checks the best ones in detail: account at least US$25k, in profit this month (at least +5%) and all-time, not down more than 10% this week, a trade in the last 48 h, no more than 40 orders a day (more looks like a bot), at least half their trading in big coins, and profitable with at least 40% winning closes on those coins. It keeps the 20 with the biggest profit this month and drops anyone who stops qualifying. Every minute it reads their open positions. When one of them opens a new long or short (or flips side) on one of the same 50 big coins the Leverage account trades (no meme coins, stablecoins or stocks), it opens the same side once per coin with US$100 margin at 5x (US$500 position), unless the price is already more than 2% from their entry. It closes when that trader closes or flips, at a 4% safety stop against our entry (-20% of margin), at liquidation (18% against), or after 7 days. At most 6 open; 6 h pause on a coin after our stop or liquidation hits. Same fee and funding estimate as the Leverage account, priced at Hyperliquid mid prices.',
-  },
-  lev: {
-    name: 'Leverage 5x (top 50)',
-    kind: 'lev',
-    rule: 'Added 21 Nov. Paper only: 5x leverage magnifies losses as well as gains, and a 20% move against a trade wipes out its margin. Trades the 50 largest coins by market cap (no stablecoins, wrapped or staked copies, or meme coins) on Binance prices. Every 15 min it checks the 1 h and 4 h charts. Long when both show price above its 50-candle average, MACD above signal and RSI 50 to 70, but since 3 Dec an altcoin long also needs BTC\'s 4 h trend to be clearly up (longs lost 14 of 15 trades; shorts were profitable); short when both show price below the average, MACD below signal and RSI 30 to 50. The last 1 h volume must beat its 20-candle average, and altcoins aren\'t bought against BTC\'s 4 h trend. Strongest trends first, at most 4 positions, US$200 margin each (US$1,000 position). Stop 4% against (-20% of margin), take profit +8% (+40%). Once 4% up, the stop moves to break-even and then trails 3% behind the best price. It also exits if the 1 h signal flips, but only when the 4 h chart agrees with the flip or the trade is already 2% against (the 4% stop still applies). Liquidated at 18% against (whole margin lost). If the server misses some minutes, it replays Binance 1-minute candles when it wakes and fills a stop or take profit at its own price, as a real exchange order would (since 14 Dec). 0.05% fee each side; funding is an estimate (0.01% every 8 h, longs pay, shorts receive). 12 h pause on a coin after a losing trade.',
-  },
-};
+// Since 21 Dec 2026 the six old strategies (Fresh launches, Trending coins, Trending + chart signals, Copy smart wallets,
+// Leverage 5x, Copy top crypto traders) are retired. Four aggressive leverage strategies on liquid crypto coins replace them (agglev.js).
+const aggMod = require('./agglev');
+const STRATS = {};
+for (const [k, d] of Object.entries(aggMod.STRATS)) STRATS[k] = { name: d.name, kind: 'agg', leverage: d.leverage, positionUsd: d.marginUsd, rule: d.rule };
+const RETIRED_KEYS = ['fresh', 'trending', 'chart', 'copy', 'lev', 'hlcopy', 'recoup'];
 
 function blank() {
-  const s = { started: Date.now(), seen: {}, strategies: {} };
+  const s = { started: Date.now(), strategies: {} };
   for (const k of Object.keys(STRATS)) s.strategies[k] = { cash: START_BALANCE, open: [], closed: [] };
   return s;
 }
-// Recoup and run was removed. If an old paper file still has it, archive that block and drop it so load/summary/UI don't crash or show it.
+// Strategies that are no longer run are archived to their own file next to the paper file, then dropped,
+// so load/summary/UI never show them and the new strategies start fresh at US$1,000.
 function retireRemovedStrategies(s, archive) {
-  if (!s || !s.strategies || !s.strategies.recoup) return null;
-  const retired = { recoup: s.strategies.recoup };
-  delete s.strategies.recoup;
-  if (Array.isArray(s.skipped)) s.skipped = s.skipped.filter(x => x && x.strat !== 'recoup');
+  if (!s || !s.strategies) return null;
+  const retired = {};
+  for (const k of Object.keys(s.strategies)) if (!STRATS[k]) retired[k] = s.strategies[k];
+  if (!Object.keys(retired).length) return null;
+  for (const k of Object.keys(retired)) delete s.strategies[k];
+  if (Array.isArray(s.skipped)) s.skipped = s.skipped.filter(x => x && STRATS[x.strat]);
+  const extra = {};
+  for (const k of ['hl', 'copy', 'seen']) if (s[k] !== undefined) extra[k] = s[k];
   if (archive) {
-    try { fs.writeFileSync(FILE + '.recoup-removed-' + Date.now(), JSON.stringify({ removedAt: Date.now(), strategies: retired })); } catch (e) {}
+    try { fs.writeFileSync(FILE + '.retired-' + Date.now(), JSON.stringify({ removedAt: Date.now(), strategies: retired, extra })); } catch (e) {}
   }
+  s.started = Date.now();
+  delete s.seen;
   return retired;
 }
 // Read the saved file. If it exists but can't be read (half-written, disk error), keep a copy of it and fall back to the
 // hourly backup, so one bad read can never wipe the history. With keepOnError, return null instead (the caller keeps what it has).
 function readSaved(f) { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (!s || !s.strategies) throw new Error('no strategies in ' + f); return s; }
+let retiredNow = false;
 function load(keepOnError) {
   let s;
   if (!fs.existsSync(FILE)) {
@@ -293,7 +249,7 @@ function load(keepOnError) {
   }
   // upgrades to saved data; a failure here must never wipe the saved trades
   try {
-    retireRemovedStrategies(s, true);
+    if (retireRemovedStrategies(s, true)) retiredNow = true;
     for (const [k, st] of Object.entries(s.strategies)) { const n = dropDuplicateCloses(st); if (n) console.warn('[paper] removed ' + n + ' duplicate close(s) from ' + k); }
     for (const k of Object.keys(STRATS)) if (!s.strategies[k]) s.strategies[k] = { cash: START_BALANCE, open: [], closed: [], startedAt: Date.now() };
     // first load after the 21 Nov update: start cooldowns from stop-outs in the last 24 h
@@ -517,7 +473,9 @@ function dropDuplicateCloses(st) {
   return removed;
 }
 
+const memeActive = () => Object.values(STRATS).some(d => !d.kind || d.kind === 'copy');
 async function scan() {
+  if (!memeActive()) return; // retired: no DexScreener meme-coin scans
   if (scanning) return;
   syncFromDisk();
   if (!isLeader()) return;
@@ -634,6 +592,7 @@ async function checkOpenCharts(now = Date.now()) {
 }
 
 async function checkPrices() {
+  if (!memeActive() && !Object.entries(S.strategies).some(([k, st]) => !ownTimer(k) && st.open.length)) return;
   syncFromDisk();
   if (!isLeader()) return;
   const open = Object.entries(S.strategies).filter(([k]) => !ownTimer(k)).flatMap(([k, st]) => st.open.map(t => [k, t]));
@@ -671,22 +630,19 @@ async function checkPrices() {
 }
 
 // Copy top crypto traders (Hyperliquid): its own timer, positions every minute, re-scored daily
-const hl = hlMod.createHlCopy({ getS: () => S, save, isLeader, syncFromDisk, key: 'hlcopy' });
 // Leverage account (its own timer: prices every minute, signals every 15 min)
-const lev = levMod.createLeverage({ getS: () => S, save, isLeader, syncFromDisk, key: 'lev' });
-// Copy smart wallets engine (its own timer: wallet swaps every minute, scoring a slice at a time, discovery daily).
-// SOLANA_RPC_URL can point at your own RPC (e.g. a Helius URL with its key); otherwise the free public RPC is used.
-const copy = walletsMod.createCopy({ getS: () => S, save, isLeader, syncFromDisk, gtGet, rpcUrl: process.env.SOLANA_RPC_URL || null });
+// Aggressive leverage strategies (agglev.js): one timer, prices every minute, signals when a 15 min / 1 h candle closes.
+const agg = aggMod.createAggLev({ getS: () => S, save, isLeader, syncFromDisk });
 // "My leverage": Mike's own hand-picked paper leverage trades (S.manual), checked every 5 s for TP/SL/liquidation.
 const manual = manualMod.createManual({ getS: () => S, save, isLeader, syncFromDisk,
   backup: tag => { try { if (fs.existsSync(FILE)) fs.copyFileSync(FILE, FILE + '.' + tag + '-' + Date.now()); } catch (e) {} } });
 
 // strategies that manage their own positions on their own timer (not the meme price check)
-function ownTimer(k) { return !!(STRATS[k] && (STRATS[k].kind === 'lev' || STRATS[k].kind === 'hl')); }
+function ownTimer(k) { return !!(STRATS[k] && (STRATS[k].kind === 'lev' || STRATS[k].kind === 'hl' || STRATS[k].kind === 'agg')); }
 function summary() {
   const out = {};
   for (const [k, st] of Object.entries(S.strategies)) {
-    const levSum = STRATS[k] && STRATS[k].kind === 'lev' ? lev.summarise(st) : STRATS[k] && STRATS[k].kind === 'hl' ? hl.summarise(st) : null;
+    const levSum = STRATS[k] && STRATS[k].kind === 'agg' ? agg.summarise(k, st) : null;
     const openVal = levSum ? levSum.openValue : st.open.reduce((s, t) => s + t.qty * (t.lastPrice || t.entryPrice) * (1 - COST), 0);
     const wins = st.closed.filter(t => t.pnl > 0).length;
     const realised = st.closed.reduce((s, t) => s + t.pnl, 0);
@@ -701,35 +657,30 @@ function summary() {
       open: st.open.map(t => ({ ...t, value: t.qty * (t.lastPrice || t.entryPrice) * (1 - COST), pnlPct: ((t.lastPrice || t.entryPrice) / t.entryPrice - 1) * 100 })),
       closed: st.closed.slice(0, 100),
     };
-    if (STRATS[k] && STRATS[k].kind === 'copy') out[k].copy = copy.info();
-    if (levSum && STRATS[k].kind === 'hl') Object.assign(out[k], { kind: 'hl', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: hlMod.HL.marginUsd, leverage: hlMod.HL.leverage, hl: hl.info(), error: hl.error });
-    else if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: levMod.LEV.marginUsd, leverage: levMod.LEV.leverage, scan: (S.lev && S.lev.scan) || null, error: lev.error });
+    if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: STRATS[k].positionUsd, leverage: STRATS[k].leverage, scan: levSum.scan, error: agg.error });
   }
   return out;
 }
 
 module.exports = function mountPaper(app) {
+  if (retiredNow) { retiredNow = false; console.warn('[paper] retired strategies archived and removed; new strategies start at US$1,000'); save(); }
   if (!global.__PAPER_TIMERS) {
-    global.__PAPER_TIMERS = [setInterval(scan, SCAN_MS), setInterval(checkPrices, PRICE_MS), setInterval(lev.tick, levMod.LEV.tickMs), setInterval(copy.tick, walletsMod.W.pollMs), setInterval(manual.tick, manualMod.MAN.tickMs), setInterval(hl.tick, hlMod.HL.pollMs)];
-    setTimeout(copy.tick, 15000);
-    setTimeout(scan, 3000);
-    setTimeout(lev.tick, 8000);
-    setTimeout(hl.tick, 20000);
+    global.__PAPER_TIMERS = [setInterval(agg.tick, aggMod.TICK_MS), setInterval(manual.tick, manualMod.MAN.tickMs)];
+    setTimeout(agg.tick, 8000);
   }
   manual.mount(app);
   app.get('/api/paper', (req, res) => {
     syncFromDisk();
-    res.json({ ok: true, started: S.started, safety: SAFETY, skipped: (S.skipped || []).slice(0, 50), skippedCount: S.skippedCount || 0, lastScan: lastScan || S.lastScan || null, lastPrice: lastPrice || S.lastPrice || null, error: lastError,
-      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, freshPositionUsd: STRATS.fresh.positionUsd, trendPositionUsd: STRATS.trending.positionUsd, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, beStallH: BE_STALL_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
+    res.json({ ok: true, started: S.started, safety: SAFETY, skipped: (S.skipped || []).slice(0, 50), skippedCount: S.skippedCount || 0, lastScan: lastScan || S.lastScan || Math.max(0, ...Object.values((S.agg && S.agg.scan) || {}).map(x => x.at || 0)) || null, lastPrice: lastPrice || S.lastPrice || null, error: lastError,
+      settings: { startBalance: START_BALANCE, positionUsd: POSITION_USD, breakEvenAtPct: BE_TRIGGER * 100, trailPct: TRAIL * 100, trailTightPct: TRAIL_TIGHT * 100, trailTightAtPct: TRAIL_TIGHT_AT * 100, cooldownH: COOLDOWN_H, maxOpen: MAX_OPEN, takeProfitPct: TAKE_PROFIT * 100, stopLossPct: STOP_LOSS * 100, maxHoldH: MAX_HOLD_H, staleHoldH: STALE_HOLD_H, beStallH: BE_STALL_H, noPriceMin: NO_PRICE_MIN, costPct: COST * 100 },
       strategies: summary() });
   });
   // Reset wipes the fake trades only. A copy of the old file is kept, and the copy-wallets research (scored and watched
   // wallets) carries over, since it isn't trading history and takes days to rebuild.
   app.post('/api/paper/reset', (req, res) => {
     try { if (fs.existsSync(FILE)) fs.copyFileSync(FILE, FILE + '.before-reset-' + Date.now()); } catch (e) {}
-    const keep = S.copy, keepManual = S.manual, keepManualHist = S.manualHistory, keepHl = S.hl; S = blank();
-    if (keep) S.copy = { ...keep, buys: [], sells: [], job: null };
-    if (keepHl) S.hl = { ...keepHl, snap: {}, signals: [] }; // the scored traders carry over too
+    const keepManual = S.manual, keepManualHist = S.manualHistory, keepLev = S.lev; S = blank();
+    if (keepLev && keepLev.universe) S.lev = { universe: keepLev.universe }; // coin list for My leverage
     if (keepManual) { S.manual = keepManual; S.manualHistory = keepManualHist; } // your own leverage account has its own Reset
     save(); setTimeout(scan, 500); res.json({ ok: true });
   });
@@ -753,8 +704,7 @@ module.exports._scanOrder = scanOrder; // used by tests
 module.exports._pruneCooldowns = pruneCooldowns; // used by tests
 module.exports._STRATS = STRATS; // used by tests
 module.exports._retireRemovedStrategies = retireRemovedStrategies; // used by tests
-module.exports._copy = copy; // used by tests
 module.exports._state = () => S; // used by tests
 module.exports._manual = manual; // used by tests
-module.exports._hl = hl; // used by tests
+module.exports._agg = agg; // used by tests
 module.exports._ownTimer = ownTimer; // used by tests

@@ -76,20 +76,21 @@ t = { ...trade(), token: 'DEAD1', symbol: 'DEAD' }; st2.open.push(t); pt._closeT
 assert.ok(st2.closed[0].pnl < 0 && pt._onCooldown(st2, 'DEAD1', 'DEAD'), 'losing dead-chart exit: cooldown');
 
 // 6. Strategy settings
-assert.strictEqual(pt._STRATS.fresh.positionUsd, 50);
-assert.ok(!pt._STRATS.recoup, 'Recoup and run is gone');
-assert.ok(!pt._STRATS.fresh.off && !pt._STRATS.trending.off && !pt._STRATS.chart.off);
+assert.deepStrictEqual(Object.keys(pt._STRATS), ['brk', 'sqz', 'rev', 'maj'], 'only the four new leverage strategies run');
+assert.ok(!pt._STRATS.recoup && !pt._STRATS.fresh && !pt._STRATS.lev && !pt._STRATS.hlcopy, 'old strategies are gone');
+for (const k of Object.keys(pt._STRATS)) { assert.strictEqual(pt._STRATS[k].kind, 'agg'); assert.ok(pt._ownTimer(k), k + ' is managed by the leverage timer'); assert.ok(pt._STRATS[k].rule.length > 200, k + ' has a plain-English rule'); }
+assert.deepStrictEqual(['brk', 'sqz', 'rev', 'maj'].map(k => pt._STRATS[k].leverage), [10, 10, 5, 15], 'leverage per strategy');
 const retired = pt._retireRemovedStrategies({
-  strategies: { fresh: { cash: 900, open: [], closed: [] }, recoup: { cash: 12, open: [{ token: 'X' }], closed: [{ pnl: -80 }] } },
+  strategies: { brk: { cash: 1000, open: [], closed: [] }, fresh: { cash: 700, open: [], closed: [] }, lev: { cash: 999, open: [{ symbol: 'QNT' }], closed: [] }, recoup: { cash: 12, open: [{ token: 'X' }], closed: [{ pnl: -80 }] } },
   skipped: [{ strat: 'recoup', token: 'X' }, { strat: 'fresh', token: 'Y' }],
 });
 assert.ok(retired.recoup && retired.recoup.cash === 12 && retired.recoup.open.length === 1, 'old recoup block is returned for the archive');
-const leftover = { strategies: { fresh: { cash: 900, open: [], closed: [] }, recoup: { cash: 12, open: [], closed: [] } }, skipped: [{ strat: 'recoup' }, { strat: 'fresh' }] };
+assert.ok(retired.fresh && retired.fresh.cash === 700 && retired.lev && retired.lev.open.length === 1, 'retired strategies are returned for the archive');
+const leftover = { strategies: { brk: { cash: 1000, open: [], closed: [] }, fresh: { cash: 900, open: [], closed: [] }, trending: { cash: 1, open: [], closed: [] }, lev: { cash: 5, open: [], closed: [] } }, skipped: [{ strat: 'recoup' }, { strat: 'fresh' }] };
 pt._retireRemovedStrategies(leftover);
-assert.ok(!leftover.strategies.recoup && leftover.strategies.fresh.cash === 900, 'recoup dropped, other strategies kept');
-assert.strictEqual(leftover.skipped.length, 1);
-assert.strictEqual(leftover.skipped[0].strat, 'fresh');
-assert.strictEqual(pt._retireRemovedStrategies({ strategies: { fresh: {} } }), null, 'already-clean state is a no-op');
+assert.deepStrictEqual(Object.keys(leftover.strategies), ['brk'], 'retired strategies dropped, current ones kept');
+assert.strictEqual(leftover.skipped.length, 0, 'skipped meme checks of retired strategies dropped');
+assert.strictEqual(pt._retireRemovedStrategies({ strategies: { brk: {}, sqz: {}, rev: {}, maj: {} } }), null, 'already-clean state is a no-op');
 
 
 // 7. Dead / fading volume, sell pressure, daily bleed, stalled trade
@@ -158,32 +159,7 @@ const dryVol = [...new Array(40).fill(200), ...new Array(10).fill(40)];
 t = { ...trade(), entryPrice: 1 };
 assert.ok(['Dead chart: volume dried up', 'Momentum broke down'].includes(pt._candleExit(t, candles(flatDn, dryVol))), 'dead volume or momentum on a drying chart');
 
-// 10. Trending entry filter: skip thin 1 h volume and 24 h bleed (the WASTED / BRUH pattern)
-const trendingOk = {
-  liquidity: { usd: 80000 }, marketCap: 500000,
-  volume: { h1: 30000, h24: 300000 },
-  txns: { h1: { buys: 80, sells: 40 } },
-  priceChange: { h1: 8, h6: 5, h24: 2 },
-};
-assert.ok(pt._STRATS.trending.pick(trendingOk, 30), 'healthy trending coin is bought');
-assert.ok(!pt._STRATS.trending.pick({ ...trendingOk, volume: { h1: 6000, h24: 300000 } }, 30), 'thin 1 h volume rejected (WASTED-like)');
-assert.ok(!pt._STRATS.trending.pick({ ...trendingOk, priceChange: { h1: 8, h6: 5, h24: -41 } }, 30), '24 h bleed rejected (BRUH-like)');
-assert.ok(pt._STRATS.chart.pick(trendingOk, 30) && !pt._STRATS.chart.pick({ ...trendingOk, volume: { h1: 6000, h24: 300000 } }, 30), 'chart strategy uses the same entry filter');
-// fresh launches keep their own 1-24 h rules and are not blocked by a 24 h change filter of -20%
-assert.ok(pt._STRATS.fresh.pick({
-  liquidity: { usd: 25000 }, marketCap: 200000, volume: { h1: 100000 },
-  txns: { h1: { buys: 100, sells: 60 } }, priceChange: { h1: 20, h6: 10, h24: -15 },
-}, 5), 'fresh launch still allowed');
-// since 21 Dec fresh launches need liq >= US$25k, mc >= US$100k, 1 h push >= 20% and 1 h volume >= 4x liquidity
-const freshOk = { liquidity: { usd: 25000 }, marketCap: 200000, volume: { h1: 100000 }, txns: { h1: { buys: 100, sells: 60 } }, priceChange: { h1: 25, h6: 10, h24: 5 } };
-assert.ok(pt._STRATS.fresh.pick(freshOk, 5), 'fresh: strong push on heavy volume is bought');
-assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, priceChange: { h1: 4, h6: 10, h24: 5 } }, 5), 'fresh: slow 1 h move (under 20%) rejected');
-assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, volume: { h1: 90000 } }, 5), 'fresh: 1 h volume under 4x liquidity rejected');
-assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, liquidity: { usd: 22000 }, volume: { h1: 100000 } }, 5), 'fresh: liquidity under US$25k rejected');
-assert.ok(!pt._STRATS.fresh.pick({ ...freshOk, marketCap: 80000 }, 5), 'fresh: market cap under US$100k rejected');
-// chart scans before trending so Trending + chart signals is not starved by sharedBlocked
-const order = pt._scanOrder();
-assert.ok(order.indexOf('chart') >= 0 && order.indexOf('chart') < order.indexOf('trending'), 'chart scans before trending');
+// 10. (retired 21 Dec: the meme-coin entry filters of Fresh launches, Trending coins and Trending + chart signals)
 
 
 // 11. Time limit after break-even is armed: sell if the peak is not refreshed for 6 h
@@ -238,29 +214,7 @@ pt._closeTrade(stGap, t, 0.80, 'Stopped through break-even');
 assert.ok(stGap.closed[0].pnl < 0 && pt._onCooldown(stGap, 'TOKEN1', 'DCTY'), 'gap through BE at a loss: cooldown');
 
 // 13. Trending and Chart: US$50 each, and they never double up on a coin
-assert.strictEqual(pt._STRATS.trending.positionUsd, 50);
-assert.strictEqual(pt._STRATS.chart.positionUsd, 50);
-assert.strictEqual(pt._STRATS.fresh.positionUsd, 50);
-assert.match(pt._STRATS.trending.rule, /US\$50 per trade/); assert.match(pt._STRATS.chart.rule, /US\$50 per trade/);
-const mkS = () => ({ trending: { open: [], closed: [] }, chart: { open: [], closed: [] }, fresh: { open: [], closed: [] } });
-let SS = mkS();
-const nowB = Date.now();
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENX', 'XCOIN', nowB), false, 'nothing held: free');
-SS.trending.open.push({ token: 'TOKENX', symbol: 'XCOIN' });
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENX', 'XCOIN', nowB), true, 'Trending holds it: Chart blocked');
-assert.strictEqual(pt._sharedBlocked(SS, 'trending', 'TOKENX', 'XCOIN', nowB), false, 'a strategy is not blocked by its own holding');
-SS.chart.open.push({ token: 'TOKENY', symbol: 'YCOIN' });
-assert.strictEqual(pt._sharedBlocked(SS, 'trending', 'TOKENY', 'YCOIN', nowB), true, 'Chart holds it: Trending blocked');
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'OTHER', 'XCOIN ', nowB), true, 'same ticker, other address: blocked');
-SS = mkS();
-SS.trending.closed.push({ token: 'TOKENZ', symbol: 'ZCOIN', exitAt: nowB - 23 * 3600e3, pnl: 5 });
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENZ', 'ZCOIN', nowB), true, 'Trending closed it 23 h ago (even at a profit): Chart blocked');
-SS.trending.closed[0].exitAt = nowB - 25 * 3600e3;
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENZ', 'ZCOIN', nowB), false, 'closed 25 h ago: free again');
-SS.fresh.open.push({ token: 'TOKENF', symbol: 'FCOIN' });
-assert.strictEqual(pt._sharedBlocked(SS, 'chart', 'TOKENF', 'FCOIN', nowB), false, 'Fresh is independent');
-assert.strictEqual(pt._sharedBlocked(SS, 'fresh', 'TOKENZ', 'ZCOIN', nowB), false, 'Fresh is not affected by the Trending pair');
-assert.strictEqual(pt._sharedBlocked(SS, 'copy', 'TOKENZ', 'ZCOIN', nowB), false, 'Copy is not affected');
+// 13. (retired 21 Dec: Trending / Chart shared-coin rules)
 
 
 // Double close: a second check that finds the trade already closed does nothing (no second payout)
