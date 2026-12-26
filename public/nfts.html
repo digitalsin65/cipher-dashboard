@@ -673,5 +673,29 @@
   })();
 </script>
 
+<script id="site-theme-nfts">
+(function () {
+  fetch('/api/site/config', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (cfg) {
+    if (!cfg || !cfg.ok) return;
+    var P = { midnight: null, emerald: ['#04110c','#071a12','#0b1d15','#2fd68a','#e3f5ec','#7fa392'], amber: ['#0f0c07','#17130b','#1e1810','#f0b43c','#f5eddc','#a3947a'], ocean: ['#07111a','#0b1824','#0f2030','#38bdf8','#e4eef6','#7f97a8'], light: ['#f4f6fa','#eef1f6','#ffffff','#4f5bd5','#151a24','#667085'] };
+    var t = cfg.theme || {}, c = t.colors || {}, root = document.documentElement.style;
+    var p = P[t.preset];
+    if (t.preset === 'custom') p = [c.bg || '#07090f', c.bg || '#0c1019', c.surface || '#0f141f', c.accent || '#7c8cff', c.text || '#e7eaf3', c.muted || '#7b8499'];
+    if (p || Object.keys(c).length) {
+      p = p || ['#07090f','#0c1019','#0f141f','#7c8cff','#e7eaf3','#7b8499'];
+      root.setProperty('--bg', c.bg || p[0]); root.setProperty('--bg2', p[1]); root.setProperty('--card', c.surface || p[2]);
+      root.setProperty('--card2', c.surface || p[2]); root.setProperty('--cyan', c.accent || p[3]); root.setProperty('--text', c.text || p[4]); root.setProperty('--muted', c.muted || p[5]);
+    }
+    var sc = Math.max(85, Math.min(125, Number((cfg.sizing || {}).fontScale) || 100));
+    if (sc !== 100) root.zoom = String(sc / 100);
+    var b = cfg.branding || {};
+    if (b.siteName) { document.querySelectorAll('.logo-text').forEach(function (el) { el.textContent = b.siteName; }); document.title = b.siteName + ' — NFT Gallery'; }
+    if (b.logoUrl && /^(\/(?!\/)|https?:\/\/)/.test(b.logoUrl)) document.querySelectorAll('.logo-icon').forEach(function (box) {
+      var img = document.createElement('img'); img.src = b.logoUrl; img.alt = ''; img.style.cssText = 'width:32px;height:32px;object-fit:contain;border-radius:8px';
+      var svg = box.querySelector('svg'); if (svg) svg.style.display = 'none'; box.appendChild(img);
+    });
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>

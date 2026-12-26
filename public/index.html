@@ -853,6 +853,7 @@
       background: rgba(12,16,25, 0.98);
       height: 100vh; height: 100dvh;
       overflow-y: auto;
+      padding-bottom: 180px; /* so custom pages at the bottom can scroll above the bottom bar */
     }
     body.nav-open .sidebar { transform: translateX(0); box-shadow: 20px 0 60px rgba(0,0,0,0.5); }
     .nav-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 110; }
@@ -1332,6 +1333,100 @@
     #view-fav .mk-pin th:nth-child(2), #view-fav .mk-pin td:nth-child(2) { position: static; max-width: none; box-shadow: none; }
     #view-fav .mk-table .mk-sym { margin-left: 4px; }
   }
+
+  /* ── Settings studio (site appearance, pages, photos, strategies) ── */
+  html[data-density="compact"] { --radius: 9px; }
+  html[data-density="spacious"] { --radius: 18px; }
+  html[data-density] .panel, html[data-density] .stat-card, html[data-density] .donut-card, html[data-density] .st-sec,
+  html[data-density] .pt-card, html[data-density] .wl-card, html[data-density] .an-card, html[data-density] .ml-card { border-radius: var(--radius); }
+  html[data-density="compact"] .panel, html[data-density="compact"] .stat-card, html[data-density="compact"] .donut-card,
+  html[data-density="compact"] .st-sec, html[data-density="compact"] .pt-card, html[data-density="compact"] .wl-card, html[data-density="compact"] .ml-card { padding: 10px 12px; }
+  html[data-density="spacious"] .panel, html[data-density="spacious"] .stat-card, html[data-density="spacious"] .donut-card,
+  html[data-density="spacious"] .st-sec, html[data-density="spacious"] .pt-card, html[data-density="spacious"] .wl-card, html[data-density="spacious"] .ml-card { padding: 24px 26px; }
+  .logo-icon img.site-logo { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
+  .logo-tagline { display: block; font-size: 10px; color: var(--muted); letter-spacing: .04em; margin-top: 1px; }
+  .site-banner { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius); margin: 0 0 14px; }
+  .nav-page-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+
+  #view-custom-page { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: auto; padding: 24px 28px 80px; }
+  #view-custom-page.active { display: flex; }
+  .cp-wrap { max-width: 860px; width: 100%; }
+  .cp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .cp-head h2 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 26px; color: var(--text); margin: 0; overflow-wrap: anywhere; }
+  .cp-block { margin: 0 0 16px; }
+  .cp-h { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 20px; color: var(--text); margin: 8px 0 4px; overflow-wrap: anywhere; }
+  .cp-text { font-size: 14px; line-height: 1.65; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cp-callout { font-size: 14px; line-height: 1.6; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card2); border-left: 3px solid var(--cyan); border-radius: 10px; padding: 12px 14px; }
+  .cp-img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  .cp-img.small { max-width: 240px; } .cp-img.medium { max-width: 520px; } .cp-img.full { width: 100%; }
+  .cp-cap { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .cp-link { display: inline-block; background: var(--cyan); color: var(--accent-ink); text-decoration: none; font-weight: 600; font-size: 14px; border-radius: 10px; padding: 11px 18px; }
+  .cp-div { border: 0; border-top: 1px solid var(--border2); margin: 8px 0; }
+
+  .ss-tabs { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 2px 0 12px; margin-top: 14px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .ss-tabs::-webkit-scrollbar { display: none; }
+  .ss-tabs button { flex: 0 0 auto; min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .ss-tabs button.on { background: var(--cyan); border-color: var(--cyan); color: var(--accent-ink); }
+  .ss-pane { display: none; } .ss-pane.on { display: block; }
+  .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ss-preset { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  .ss-preset.on { border-color: var(--cyan); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 35%, transparent); }
+  .ss-sw { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--border2); flex-shrink: 0; }
+  .ss-sw i { width: 14px; height: 22px; display: block; }
+  .ss-field { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--text); min-width: 0; }
+  .ss-field > span, .ss-lbl { font-size: 12px; color: var(--muted2); font-weight: 600; }
+  .ss-field input[type=text], .ss-field input[type=number], .ss-field select, .ss-field textarea, .ss-in {
+    width: 100%; box-sizing: border-box; background: var(--card2); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 16px; min-height: 42px; }
+  .ss-field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .ss-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ss-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ss-color { display: flex; align-items: center; gap: 10px; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--text); min-height: 48px; }
+  .ss-color input[type=color] { width: 40px; height: 36px; border: 0; padding: 0; background: none; cursor: pointer; flex-shrink: 0; }
+  .ss-range { width: 100%; accent-color: var(--cyan); height: 36px; }
+  .ss-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+  .ss-checks label { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 10px; border-radius: 8px; background: var(--card2); border: 1px solid var(--border); font-size: 13px; color: var(--text); cursor: pointer; }
+  .ss-checks input { width: 18px; height: 18px; accent-color: var(--cyan); }
+  .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .ss-actions .wl-btn, .ss-pane .wl-btn, .cp-head .wl-btn { min-height: 40px; }
+  .wl-btn.primary { background: var(--cyan); border-color: var(--cyan); color: var(--accent-ink); font-weight: 700; }
+  .ss-msg { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+  .ss-msg.err { color: var(--down); } .ss-msg.ok { color: var(--up); }
+  .ss-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .ss-item .t { flex: 1 1 160px; min-width: 0; font-size: 14px; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+  .ss-item .t small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .ss-item .a { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ss-item .a button, .ss-mini { min-width: 40px; min-height: 38px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border2); background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .ss-item .a button.danger, .ss-mini.danger { color: var(--down); }
+  .ss-logo-prev { width: 56px; height: 56px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+  .ss-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ss-photo { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .ss-photo img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: var(--bg); cursor: pointer; }
+  .ss-photo .n { font-size: 11px; color: var(--muted2); padding: 6px 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ss-photo .a { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 8px; }
+  .ss-photo .a button { flex: 1 1 auto; min-height: 34px; font-size: 12px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border2); background: var(--card); color: var(--text); cursor: pointer; }
+  .ss-pick { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+  .ss-pick-box { background: var(--card); border: 1px solid var(--border2); border-radius: 14px; width: 100%; max-width: 720px; max-height: 85vh; overflow: auto; padding: 16px; }
+  @media (min-width: 700px) { .ss-pick { align-items: center; } }
+  .ss-block { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .ss-block-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .ss-block-h b { font-size: 12px; color: var(--muted2); text-transform: uppercase; letter-spacing: .06em; }
+  .ss-block-h .a { display: flex; gap: 4px; }
+  .ss-block-h button { min-width: 38px; min-height: 36px; border-radius: 7px; border: 1px solid var(--border2); background: var(--card); color: var(--text); cursor: pointer; font-size: 14px; }
+  .ss-block input[type=text], .ss-block select, .ss-block textarea { width: 100%; box-sizing: border-box; background: var(--card); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 16px; min-height: 42px; }
+  .ss-block textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .ss-block img.prev { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 8px; display: block; }
+  .ss-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ss-strat { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .ss-strat-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ss-strat-h h4 { margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 15px; color: var(--text); }
+  .ss-strat-h small { color: var(--muted); font-size: 12px; }
+  .ss-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; min-height: 40px; }
+  .ss-switch input { width: 20px; height: 20px; accent-color: var(--cyan); }
+  .ss-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  @media (max-width: 768px) {
+    #view-custom-page { padding: 66px 12px 80px; }
+    .ss-2 { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -1405,6 +1500,7 @@
       </a>
     </nav>
 
+    <div id="nav-pages-anchor" style="display:none"></div>
     <div class="sidebar-bottom">
       <div class="user-menu" id="user-menu">
         <a href="#" onclick="showView('settings'); toggleUserMenu(false); return false;">Settings</a>
@@ -2016,8 +2112,22 @@
     </div>
 
     <div id="view-settings" aria-label="Settings">
-      <div class="mk-head"><div><h2>Settings</h2><div class="mk-sub">Saved in this browser</div></div></div>
+      <div class="mk-head"><div><h2>Settings</h2><div class="mk-sub">Appearance, pages and photos are saved on the server and sync to all your devices</div></div></div>
 
+      <div class="ss-tabs" id="ss-tabs" role="tablist">
+        <button type="button" data-t="appearance">Appearance</button>
+        <button type="button" data-t="pages">Pages</button>
+        <button type="button" data-t="photos">Photos</button>
+        <button type="button" data-t="strategies">Strategies</button>
+        <button type="button" data-t="general">General</button>
+      </div>
+
+      <div class="ss-pane" data-pane="appearance" id="ss-appearance"></div>
+      <div class="ss-pane" data-pane="pages" id="ss-pages"></div>
+      <div class="ss-pane" data-pane="photos" id="ss-photos"></div>
+      <div class="ss-pane" data-pane="strategies" id="ss-strategies"></div>
+
+      <div class="ss-pane" data-pane="general" id="ss-general">
       <div class="st-sec"><h3>Appearance</h3>
         <div class="st-row">Theme <span class="st-seg" id="st-theme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></span></div>
         <div class="st-row">Show first <span class="st-seg" id="st-currency"><button data-v="USD">US$</button><button data-v="AUD">A$</button></span></div>
@@ -2058,6 +2168,7 @@
 
       <div class="st-sec"><h3>Account</h3>
         <div class="st-row" id="st-account"></div>
+      </div>
       </div>
     </div>
 
@@ -2124,6 +2235,8 @@
       </div>
       <div id="pt-out"><div class="pt-empty">Loading…</div></div>
     </div>
+
+    <div id="view-custom-page" aria-label="Custom page"></div>
 
     <div id="view-breakout" aria-label="Breakout Score">
       <iframe id="breakout-frame" src="/breakout/" title="Breakout Score" loading="lazy"></iframe>
@@ -4120,6 +4233,7 @@
   // ─── Settings view ───────────────────────────────────────────────────────
   function saveSettings() { localStorage.setItem('cipher_settings', JSON.stringify(SETTINGS)); }
   function applyTheme() {
+    if (document.body.classList.contains('site-themed')) return; // a saved site theme controls the colours
     const light = SETTINGS.theme === 'light' || (SETTINGS.theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
     document.body.classList.toggle('light', light);
   }
@@ -4938,6 +5052,726 @@
     if (sb && window.MutationObserver) new MutationObserver(bnavSync).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] });
     bnavSync();
   })();
+</script>
+<script>
+// ═══ Settings studio: server-saved appearance, custom pages, photo library, strategy settings ═══
+(function () {
+  'use strict';
+  var PRESETS = {
+    midnight: { name: 'Midnight Indigo', bg: '#07090f', bg2: '#0c1019', surface: '#0f141f', accent: '#7c8cff', text: '#e7eaf3', muted: '#7b8499', light: false },
+    emerald:  { name: 'Emerald Terminal', bg: '#04110c', bg2: '#071a12', surface: '#0b1d15', accent: '#2fd68a', text: '#e3f5ec', muted: '#7fa392', light: false },
+    amber:    { name: 'Amber Gold', bg: '#0f0c07', bg2: '#17130b', surface: '#1e1810', accent: '#f0b43c', text: '#f5eddc', muted: '#a3947a', light: false },
+    ocean:    { name: 'Ocean Slate', bg: '#07111a', bg2: '#0b1824', surface: '#0f2030', accent: '#38bdf8', text: '#e4eef6', muted: '#7f97a8', light: false },
+    light:    { name: 'Clean Light', bg: '#f4f6fa', bg2: '#eef1f6', surface: '#ffffff', accent: '#4f5bd5', text: '#151a24', muted: '#667085', light: true }
+  };
+  var TAB_NAMES = { overview: 'Overview', markets: 'Markets', breakout: 'Breakout', analyze: 'Analyze', paper: 'Paper Trading', nfts: 'NFTs', history: 'History', alerts: 'Alerts', portfolio: 'Portfolio', wallet: 'Wallet' };
+  var BUILTIN = Object.keys(TAB_NAMES);
+  var SITE = null;          // last config from the server
+  var DRAFT = null;         // appearance being edited
+  var PAGES = [];
+  var MEDIA = [];
+  var EDIT = null;          // page being edited (copy)
+  var INITIAL_HASH = (location.hash || '').slice(1); // captured before the older hash handler clears it
+  var TAB = 'appearance';
+  try { TAB = sessionStorage.getItem('cipher_settings_tab') || 'appearance'; } catch (e) {}
+
+  // ── helpers ──
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'style') el.setAttribute('style', v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) { if (c == null) return; el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+  function safeUrl(u) {
+    u = String(u || '').trim();
+    if (/^\/(?!\/)/.test(u)) return u;
+    if (/^https?:\/\/[^\s]+$/i.test(u)) return u;
+    return '';
+  }
+  function toast(type, title, msg) { if (typeof showToast === 'function') showToast(type, title, msg); }
+  function api(method, url, body) {
+    var opt = { method: method, headers: {}, credentials: 'same-origin' };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401) throw new Error('You are signed out. Please sign in again.');
+        if (!r.ok || j.ok === false) throw new Error(j.error || ('Request failed (' + r.status + ')'));
+        return j;
+      });
+    });
+  }
+  function msg(el, text, kind) { if (!el) return; el.textContent = text || ''; el.className = 'ss-msg' + (kind ? ' ' + kind : ''); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ── colours ──
+  function hex2rgb(x) {
+    x = String(x || '').replace('#', '');
+    if (x.length === 3) x = x.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(x, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgb2hex(a) { return '#' + a.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function mix(a, b, t) { var A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map(function (v, i) { return v + (B[i] - v) * t; })); }
+  function lum(x) { var c = hex2rgb(x).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function rgba(x, a) { var c = hex2rgb(x); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+  function resolved(cfg) {
+    var t = (cfg && cfg.theme) || {};
+    var p = PRESETS[t.preset] || PRESETS.midnight;
+    var c = t.colors || {};
+    var out = { bg: c.bg || p.bg, bg2: c.bg2 || p.bg2, surface: c.surface || p.surface, accent: c.accent || p.accent, text: c.text || p.text, muted: c.muted || p.muted };
+    if (t.preset === 'custom') { var m = PRESETS.midnight; out = { bg: c.bg || m.bg, surface: c.surface || m.surface, accent: c.accent || m.accent, text: c.text || m.text, muted: c.muted || m.muted }; out.bg2 = mix(out.bg, out.surface, 0.5); }
+    out.light = lum(out.bg) > 0.45;
+    return out;
+  }
+  var VAR_NAMES = ['--bg', '--bg2', '--bg3', '--card', '--card2', '--border', '--border2', '--cyan', '--cyan2', '--text', '--muted', '--muted2', '--accent-ink'];
+  function applySite(cfg) {
+    if (!cfg) return;
+    SITE = cfg; PAGES = cfg.pages || []; MEDIA = cfg.media || MEDIA;
+    var root = document.documentElement, st = root.style;
+    var t = cfg.theme || {};
+    var isDefault = (!t.preset || t.preset === 'midnight') && !(t.colors && Object.keys(t.colors).length);
+    VAR_NAMES.forEach(function (v) { st.removeProperty(v); });
+    document.body.classList.remove('site-themed');
+    if (!isDefault) {
+      var c = resolved(cfg);
+      st.setProperty('--bg', c.bg); st.setProperty('--bg2', c.bg2); st.setProperty('--bg3', mix(c.bg2, c.surface, 0.6));
+      st.setProperty('--card', c.surface); st.setProperty('--card2', mix(c.surface, c.text, 0.06));
+      st.setProperty('--border', rgba(c.light ? '#000000' : c.text, c.light ? 0.08 : 0.10));
+      st.setProperty('--border2', rgba(c.light ? '#000000' : c.text, c.light ? 0.14 : 0.20));
+      st.setProperty('--cyan', c.accent); st.setProperty('--cyan2', mix(c.accent, '#000000', 0.18));
+      st.setProperty('--text', c.text); st.setProperty('--muted', c.muted); st.setProperty('--muted2', mix(c.muted, c.text, 0.35));
+      st.setProperty('--accent-ink', lum(c.accent) > 0.4 ? '#0b0e1a' : '#ffffff');
+      document.body.classList.add('site-themed');
+      document.body.classList.toggle('light', c.light);
+    } else if (typeof applyTheme === 'function') {
+      applyTheme();
+    }
+    var sz = cfg.sizing || {};
+    var scale = Math.max(85, Math.min(125, Number(sz.fontScale) || 100));
+    if (scale !== 100) st.zoom = String(scale / 100); else st.removeProperty('zoom');
+    if (sz.density && sz.density !== 'comfortable') root.setAttribute('data-density', sz.density); else root.removeAttribute('data-density');
+    applyBranding(cfg.branding || {});
+    applyTabs(cfg.tabs || {});
+    renderNavPages();
+  }
+  function applyBranding(b) {
+    var name = b.siteName || 'CIPHER';
+    document.querySelectorAll('.logo-text').forEach(function (el) { el.textContent = name; });
+    document.title = name + ' — Crypto & NFT Dashboard';
+    var logo = safeUrl(b.logoUrl);
+    document.querySelectorAll('.logo-icon').forEach(function (box) {
+      var img = box.querySelector('img.site-logo'), svg = box.querySelector('svg');
+      if (logo) {
+        if (!img) { img = h('img', { class: 'site-logo', alt: '' }); box.appendChild(img); }
+        if (img.getAttribute('src') !== logo) img.setAttribute('src', logo);
+        if (svg) svg.style.display = 'none';
+      } else { if (img) img.remove(); if (svg) svg.style.display = ''; }
+    });
+    var logoBox = document.querySelector('.sidebar .logo');
+    if (logoBox) {
+      var tg = logoBox.querySelector('.logo-tagline');
+      if (b.tagline) { if (!tg) { tg = h('span', { class: 'logo-tagline' }); (logoBox.querySelector('.logo-text') || logoBox).insertAdjacentElement('afterend', tg); } tg.textContent = b.tagline; }
+      else if (tg) tg.remove();
+    }
+    var banner = safeUrl(b.bannerUrl);
+    var ov = document.getElementById('view-overview');
+    var bi = document.getElementById('site-banner');
+    if (banner && ov) {
+      if (!bi) { bi = h('img', { id: 'site-banner', class: 'site-banner', alt: '' }); ov.insertBefore(bi, ov.firstChild); }
+      if (bi.getAttribute('src') !== banner) bi.setAttribute('src', banner);
+    } else if (bi) bi.remove();
+  }
+  function navFor(tab) {
+    if (tab === 'portfolio') return Array.prototype.find.call(document.querySelectorAll('.sidebar .nav-item'), function (a) { return /openHoldings/.test(a.getAttribute('onclick') || ''); });
+    if (tab === 'alerts') return document.getElementById('nav-alerts');
+    if (tab === 'nfts') return document.querySelector('.sidebar .nav-item[href="/nfts.html"]');
+    return document.getElementById('nav-' + tab);
+  }
+  function applyTabs(t) {
+    var hidden = t.hidden || [];
+    BUILTIN.forEach(function (k) {
+      var el = navFor(k); if (el) el.style.display = hidden.indexOf(k) >= 0 ? 'none' : '';
+      var b = document.querySelector('#bnav [data-v="' + k + '"]'); if (b) b.style.display = hidden.indexOf(k) >= 0 ? 'none' : '';
+    });
+  }
+  function renderNavPages() {
+    var nav = document.querySelector('.sidebar .nav-section'); if (!nav) return;
+    var box = document.getElementById('nav-pages');
+    if (!box) { box = h('div', { id: 'nav-pages' }); nav.appendChild(box); }
+    clear(box);
+    var list = PAGES.filter(function (p) { return p.showInNav; });
+    if (!list.length) return;
+    box.appendChild(h('div', { class: 'nav-label', text: 'Pages' }));
+    list.forEach(function (p) {
+      var a = h('a', { class: 'nav-item', href: '#page/' + p.slug, id: 'nav-page-' + p.id, onclick: function (e) { e.preventDefault(); openCustomPage(p.slug); } }, [
+        h('span', { class: 'nav-page-icon', text: p.icon || '📄' }), ' ' + p.title
+      ]);
+      a.addEventListener('click', function () { if (typeof toggleNav === 'function') toggleNav(false); });
+      if (CURRENT_PAGE && CURRENT_PAGE === p.slug && document.getElementById('view-custom-page') && document.getElementById('view-custom-page').classList.contains('active')) a.classList.add('active');
+      box.appendChild(a);
+    });
+  }
+
+  // ── custom page view ──
+  var CURRENT_PAGE = null;
+  function openCustomPage(slug) {
+    var p = PAGES.find(function (x) { return x.slug === slug; }) || PAGES.find(function (x) { return x.id === slug; });
+    showView('custom');
+    CURRENT_PAGE = p ? p.slug : slug;
+    try { history.replaceState(null, '', location.pathname + location.search + '#page/' + (p ? p.slug : slug)); } catch (e) {}
+    renderCustomPage(p);
+    renderNavPages();
+  }
+  function renderCustomPage(p) {
+    var v = document.getElementById('view-custom-page'); if (!v) return;
+    clear(v);
+    var wrap = h('div', { class: 'cp-wrap' });
+    if (!p) { wrap.appendChild(h('div', { class: 'pt-empty', text: 'This page does not exist (it may have been deleted).' })); v.appendChild(wrap); return; }
+    var title = h('h2', {}, [p.icon ? p.icon + ' ' : '', p.title]);
+    var head = h('div', { class: 'cp-head' }, [h('div', {}, [title, p.subtitle ? h('div', { class: 'mk-sub', text: p.subtitle }) : null]),
+      h('button', { class: 'wl-btn', type: 'button', text: 'Edit page', onclick: function () { showView('settings'); ssTab('pages'); editPage(p.id); } })]);
+    wrap.appendChild(head);
+    (p.blocks || []).forEach(function (b) {
+      var el = null;
+      if (b.type === 'heading') el = h('h3', { class: 'cp-h', text: b.text });
+      else if (b.type === 'text') el = h('p', { class: 'cp-text', text: b.text });
+      else if (b.type === 'callout') el = h('div', { class: 'cp-callout', text: b.text });
+      else if (b.type === 'divider') el = h('hr', { class: 'cp-div' });
+      else if (b.type === 'image') {
+        var u = safeUrl(b.url);
+        if (u) el = h('figure', { style: 'margin:0' }, [h('img', { class: 'cp-img ' + (['small', 'medium', 'full'].indexOf(b.size) >= 0 ? b.size : 'medium'), src: u, alt: b.caption || '', loading: 'lazy' }), b.caption ? h('figcaption', { class: 'cp-cap', text: b.caption }) : null]);
+      } else if (b.type === 'link') {
+        var lu = safeUrl(b.url);
+        if (lu) { el = h('a', { class: 'cp-link', href: lu, text: b.label || 'Open link' }); if (/^https?:/i.test(lu)) { el.target = '_blank'; el.rel = 'noopener noreferrer'; } }
+      }
+      if (el) wrap.appendChild(h('div', { class: 'cp-block' }, [el]));
+    });
+    if (!(p.blocks || []).length) wrap.appendChild(h('div', { class: 'pt-empty', text: 'This page is empty. Tap Edit page to add content.' }));
+    v.appendChild(wrap);
+  }
+  window.openCustomPage = openCustomPage;
+
+  // Hook view switching: hide the custom page view unless it is the one being shown.
+  if (typeof showView === 'function') {
+    var _showView = showView;
+    showView = function (name) {
+      var cp = document.getElementById('view-custom-page');
+      if (name === 'custom') {
+        ['view-markets', 'view-wallet', 'view-history', 'view-settings', 'view-analyze', 'view-paper'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.remove('active'); });
+        var ov = document.getElementById('view-overview'), bo = document.getElementById('view-breakout');
+        if (ov) ov.classList.add('hidden'); if (bo) bo.classList.remove('active');
+        if (cp) cp.classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.remove('active'); });
+        if (typeof toggleNav === 'function' && window.innerWidth <= 768) toggleNav(false);
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (cp) cp.classList.remove('active');
+      CURRENT_PAGE = null;
+      if (/^#page\//.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+      return _showView(name);
+    };
+  }
+
+  // ── photos ──
+  function readFile(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Could not read the file')); }; r.readAsDataURL(file); }); }
+  function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('Could not open that image')); }; i.src = src; }); }
+  // Shrink big phone photos in the browser so uploads stay small and fast.
+  async function prepareImage(file) {
+    if (!file) throw new Error('No photo chosen');
+    if (!/^image\//.test(file.type) && !/\.(png|jpe?g|webp|gif|heic|heif)$/i.test(file.name || '')) throw new Error('Please choose an image file');
+    var data = await readFile(file);
+    if (file.type === 'image/gif') { if (file.size > 8 * 1024 * 1024) throw new Error('GIF is too large (max 8 MB)'); return { data: data, name: file.name }; }
+    var img;
+    try { img = await loadImg(data); } catch (e) { if (file.size <= 8 * 1024 * 1024 && /^image\/(png|jpeg|webp)$/.test(file.type)) return { data: data, name: file.name }; throw e; }
+    var max = 2000, w = img.naturalWidth, hh = img.naturalHeight;
+    var small = file.size < 1.5 * 1024 * 1024 && w <= max && hh <= max;
+    if (small && /^image\/(png|jpeg|webp)$/.test(file.type)) return { data: data, name: file.name };
+    var k = Math.min(1, max / Math.max(w, hh));
+    var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hh * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    var keepPng = file.type === 'image/png';
+    var out = keepPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.88);
+    if (keepPng && out.length > 6 * 1024 * 1024) out = c.toDataURL('image/jpeg', 0.88);
+    return { data: out, name: file.name };
+  }
+  async function uploadFile(file) {
+    var p = await prepareImage(file);
+    var j = await api('POST', '/api/site/media', { name: p.name, data: p.data });
+    MEDIA = j.list || MEDIA;
+    return j.media;
+  }
+  function pickFile() {
+    return new Promise(function (res) {
+      var inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+      document.body.appendChild(inp);
+      inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.remove(); res(f || null); });
+      inp.click();
+    });
+  }
+  function pickFromLibrary() {
+    return new Promise(function (res) {
+      api('GET', '/api/site/media').then(function (j) { MEDIA = j.media || []; }).catch(function () {}).then(function () {
+        var grid = h('div', { class: 'ss-media' });
+        var ov = h('div', { class: 'ss-pick', onclick: function (e) { if (e.target === ov) { ov.remove(); res(null); } } });
+        if (!MEDIA.length) grid.appendChild(h('div', { class: 'mk-sub', text: 'No photos uploaded yet.' }));
+        MEDIA.forEach(function (m) {
+          grid.appendChild(h('div', { class: 'ss-photo' }, [h('img', { src: m.url, alt: m.name || '', loading: 'lazy', onclick: function () { ov.remove(); res(m); } }), h('div', { class: 'n', text: m.name || m.id })]));
+        });
+        ov.appendChild(h('div', { class: 'ss-pick-box' }, [
+          h('div', { class: 'cp-head' }, [h('h2', { text: 'Photo Library', style: 'font-size:18px' }), h('button', { class: 'wl-btn', type: 'button', text: 'Cancel', onclick: function () { ov.remove(); res(null); } })]),
+          grid
+        ]));
+        document.body.appendChild(ov);
+      });
+    });
+  }
+  async function uploadFlow(statusEl) {
+    var f = await pickFile(); if (!f) return null;
+    msg(statusEl, 'Uploading…');
+    try { var m = await uploadFile(f); msg(statusEl, 'Uploaded ' + (m.name || ''), 'ok'); return m; }
+    catch (e) { msg(statusEl, e.message, 'err'); toast('error', 'Upload failed', e.message); return null; }
+  }
+
+  // ── settings tabs ──
+  function ssTab(t) {
+    TAB = t;
+    try { sessionStorage.setItem('cipher_settings_tab', t); } catch (e) {}
+    document.querySelectorAll('#ss-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    document.querySelectorAll('#view-settings .ss-pane').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === t); });
+    if (t === 'appearance') renderAppearance();
+    if (t === 'pages') renderPages();
+    if (t === 'photos') renderPhotos();
+    if (t === 'strategies') renderStrategies();
+  }
+  window.ssTab = ssTab;
+  document.querySelectorAll('#ss-tabs button').forEach(function (b) { b.addEventListener('click', function () { ssTab(b.dataset.t); }); });
+
+  if (typeof renderSettings === 'function') {
+    var _renderSettings = renderSettings;
+    renderSettings = function () { _renderSettings(); ssTab(TAB); };
+  }
+
+  function loadSite() {
+    return api('GET', '/api/site/config').then(function (j) { applySite(j); return j; });
+  }
+
+  // ── Appearance pane ──
+  function field(label, input) { return h('label', { class: 'ss-field' }, [h('span', { text: label }), input]); }
+  function textInput(val, oninput, ph) { var i = h('input', { type: 'text', value: val || '', placeholder: ph || '' }); i.addEventListener('input', function () { oninput(i.value); }); return i; }
+  function seg(options, cur, onset) {
+    var box = h('span', { class: 'st-seg' });
+    options.forEach(function (o) {
+      var b = h('button', { type: 'button', text: o[1], 'data-v': o[0] });
+      if (String(cur) === String(o[0])) b.classList.add('on');
+      b.addEventListener('click', function () { onset(o[0]); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function preview() { if (DRAFT) applySite(Object.assign({}, SITE, { branding: DRAFT.branding, theme: DRAFT.theme, sizing: DRAFT.sizing, tabs: DRAFT.tabs })); }
+
+  function renderAppearance() {
+    var box = document.getElementById('ss-appearance'); if (!box) return;
+    if (!SITE) { clear(box); box.appendChild(h('div', { class: 'pt-empty', text: 'Loading settings…' })); loadSite().then(function () { DRAFT = null; renderAppearance(); }).catch(function (e) { clear(box); box.appendChild(h('div', { class: 'ss-msg err', text: e.message })); }); return; }
+    if (!DRAFT) DRAFT = clone({ branding: SITE.branding, theme: SITE.theme, sizing: SITE.sizing, tabs: SITE.tabs });
+    var d = DRAFT;
+    clear(box);
+
+    // Branding
+    var st1 = h('div', { class: 'ss-msg' });
+    var logoPrev = d.branding.logoUrl ? h('img', { class: 'ss-logo-prev', src: safeUrl(d.branding.logoUrl), alt: 'Logo' }) : null;
+    var bannerPrev = d.branding.bannerUrl ? h('img', { class: 'ss-logo-prev', src: safeUrl(d.branding.bannerUrl), alt: 'Banner', style: 'width:120px' }) : null;
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('h3', { text: 'Site name & logo' }),
+      field('Site name', textInput(d.branding.siteName, function (v) { d.branding.siteName = v; preview(); }, 'CIPHER')),
+      field('Tagline (optional, shown under the name)', textInput(d.branding.tagline, function (v) { d.branding.tagline = v; preview(); }, '')),
+      h('div', { class: 'ss-field' }, [h('span', { text: 'Logo (optional)' })]),
+      h('div', { class: 'st-row' }, [logoPrev,
+        h('button', { class: 'wl-btn', type: 'button', text: 'Upload logo', onclick: async function () { var m = await uploadFlow(st1); if (m) { d.branding.logoUrl = m.url; renderAppearance(); preview(); } } }),
+        h('button', { class: 'wl-btn', type: 'button', text: 'Choose from Photos', onclick: async function () { var m = await pickFromLibrary(); if (m) { d.branding.logoUrl = m.url; renderAppearance(); preview(); } } }),
+        d.branding.logoUrl ? h('button', { class: 'wl-btn', type: 'button', text: 'Remove logo', onclick: function () { d.branding.logoUrl = ''; renderAppearance(); preview(); } }) : null]),
+      h('div', { class: 'ss-field' }, [h('span', { text: 'Banner across the top of Overview (optional)' })]),
+      h('div', { class: 'st-row' }, [bannerPrev,
+        h('button', { class: 'wl-btn', type: 'button', text: 'Upload banner', onclick: async function () { var m = await uploadFlow(st1); if (m) { d.branding.bannerUrl = m.url; renderAppearance(); preview(); } } }),
+        h('button', { class: 'wl-btn', type: 'button', text: 'Choose from Photos', onclick: async function () { var m = await pickFromLibrary(); if (m) { d.branding.bannerUrl = m.url; renderAppearance(); preview(); } } }),
+        d.branding.bannerUrl ? h('button', { class: 'wl-btn', type: 'button', text: 'Remove banner', onclick: function () { d.branding.bannerUrl = ''; renderAppearance(); preview(); } }) : null]),
+      st1
+    ]));
+
+    // Theme
+    var grid = h('div', { class: 'ss-grid' });
+    Object.keys(PRESETS).forEach(function (k) {
+      var p = PRESETS[k];
+      grid.appendChild(h('button', { type: 'button', class: 'ss-preset' + (d.theme.preset === k ? ' on' : ''), onclick: function () { d.theme.preset = k; d.theme.colors = {}; renderAppearance(); preview(); } }, [
+        h('span', { class: 'ss-sw' }, [h('i', { style: 'background:' + p.bg }), h('i', { style: 'background:' + p.surface }), h('i', { style: 'background:' + p.accent }), h('i', { style: 'background:' + p.text })]),
+        p.name
+      ]));
+    });
+    var cur = resolved(d);
+    var colors = h('div', { class: 'ss-colors' });
+    [['bg', 'Background'], ['surface', 'Cards'], ['accent', 'Accent'], ['text', 'Text'], ['muted', 'Muted text']].forEach(function (c) {
+      var inp = h('input', { type: 'color', value: cur[c[0]], 'aria-label': c[1] });
+      inp.addEventListener('input', function () {
+        var base = resolved(d);
+        d.theme.colors = { bg: base.bg, surface: base.surface, accent: base.accent, text: base.text, muted: base.muted };
+        d.theme.colors[c[0]] = inp.value;
+        d.theme.preset = 'custom';
+        preview();
+        document.querySelectorAll('#ss-appearance .ss-preset').forEach(function (b) { b.classList.remove('on'); });
+      });
+      colors.appendChild(h('label', { class: 'ss-color' }, [inp, c[1]]));
+    });
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('h3', { text: 'Colour theme' }),
+      h('div', { class: 'mk-sub', text: 'Pick a preset, or fine-tune any colour below. Changes preview straight away; tap Save to keep them.' }),
+      grid,
+      h('div', { class: 'ss-field' }, [h('span', { text: 'Custom colours' + (d.theme.preset === 'custom' ? ' (in use)' : '') })]),
+      colors
+    ]));
+
+    // Size
+    var scaleVal = h('b', { text: (d.sizing.fontScale || 100) + '%' });
+    var range = h('input', { type: 'range', class: 'ss-range', min: '85', max: '125', step: '5', value: String(d.sizing.fontScale || 100), 'aria-label': 'Text and UI size' });
+    range.addEventListener('input', function () { d.sizing.fontScale = +range.value; scaleVal.textContent = range.value + '%'; preview(); });
+    range.addEventListener('change', function () { renderAppearance(); });
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('h3', { text: 'Size & spacing' }),
+      h('div', { class: 'st-row' }, ['Text & UI size ', seg([[85, 'Compact'], [100, 'Default'], [115, 'Large'], [125, 'Extra Large']], d.sizing.fontScale || 100, function (v) { d.sizing.fontScale = +v; renderAppearance(); preview(); })]),
+      h('div', { class: 'st-row', style: 'flex-wrap:nowrap' }, [range, scaleVal]),
+      h('div', { class: 'st-row' }, ['Spacing ', seg([['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']], d.sizing.density || 'comfortable', function (v) { d.sizing.density = v; renderAppearance(); preview(); })])
+    ]));
+
+    // Tabs
+    var checks = h('div', { class: 'ss-checks' });
+    BUILTIN.forEach(function (k) {
+      var cb = h('input', { type: 'checkbox' });
+      cb.checked = (d.tabs.hidden || []).indexOf(k) < 0;
+      cb.addEventListener('change', function () {
+        var hid = (d.tabs.hidden || []).filter(function (x) { return x !== k; });
+        if (!cb.checked) hid.push(k);
+        d.tabs.hidden = hid; preview();
+      });
+      checks.appendChild(h('label', {}, [cb, TAB_NAMES[k]]));
+    });
+    var sel = h('select', {});
+    BUILTIN.filter(function (k) { return k !== 'nfts' && k !== 'alerts' && k !== 'portfolio'; }).concat(['settings']).forEach(function (k) { sel.appendChild(h('option', { value: k, text: TAB_NAMES[k] || 'Settings' })); });
+    PAGES.forEach(function (p) { sel.appendChild(h('option', { value: 'page/' + p.slug, text: 'Page: ' + p.title })); });
+    sel.value = d.tabs.defaultTab || 'overview';
+    if (!sel.value) sel.value = 'overview';
+    sel.addEventListener('change', function () { d.tabs.defaultTab = sel.value; });
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('h3', { text: 'Tabs & start page' }),
+      h('div', { class: 'mk-sub', text: 'Untick a tab to hide it from the menu. Settings always stays visible.' }),
+      checks,
+      field('Open this page first', sel)
+    ]));
+
+    var stSave = h('div', { class: 'ss-msg' });
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('div', { class: 'ss-actions', style: 'margin-top:0' }, [
+        h('button', { class: 'wl-btn primary', type: 'button', text: 'Save appearance', onclick: async function () {
+          msg(stSave, 'Saving…');
+          try {
+            var j = await api('PUT', '/api/site/config', { branding: d.branding, theme: d.theme, sizing: d.sizing, tabs: d.tabs });
+            DRAFT = null; applySite(j); renderAppearance();
+            msg(document.querySelector('#ss-appearance .ss-msg:last-child'), 'Saved. Your other devices will show this too.', 'ok');
+            toast('success', 'Settings', 'Appearance saved');
+          } catch (e) { msg(stSave, e.message, 'err'); }
+        } }),
+        h('button', { class: 'wl-btn', type: 'button', text: 'Undo changes', onclick: function () { DRAFT = null; applySite(SITE); renderAppearance(); } }),
+        h('button', { class: 'wl-btn danger', type: 'button', text: 'Reset to Default', onclick: async function () {
+          if (!confirm('Reset colours, size, site name, logo and tabs back to the CIPHER defaults? Your custom pages and photos are kept.')) return;
+          try { var j = await api('POST', '/api/site/config/reset', {}); DRAFT = null; applySite(j); renderAppearance(); toast('success', 'Settings', 'Appearance reset to default'); }
+          catch (e) { msg(stSave, e.message, 'err'); }
+        } })
+      ]),
+      stSave
+    ]));
+  }
+
+  // ── Pages pane ──
+  async function saveOrder() {
+    try { var j = await api('POST', '/api/site/pages/reorder', { ids: PAGES.map(function (p) { return p.id; }) }); PAGES = j.pages; if (SITE) SITE.pages = PAGES; renderPages(); renderNavPages(); }
+    catch (e) { toast('error', 'Pages', e.message); }
+  }
+  function renderPages() {
+    var box = document.getElementById('ss-pages'); if (!box) return;
+    if (EDIT) return renderEditor();
+    clear(box);
+    var sec = h('div', { class: 'st-sec' }, [
+      h('div', { class: 'cp-head', style: 'margin-bottom:6px' }, [h('div', {}, [h('h3', { text: 'Custom pages' }), h('div', { class: 'mk-sub', text: 'Add your own pages with text, photos and links. Pages set to show in navigation appear in the side menu and under More on your phone.' })]),
+        h('button', { class: 'wl-btn primary', type: 'button', text: '+ New Page', onclick: function () { EDIT = { id: null, title: '', subtitle: '', icon: '', showInNav: true, blocks: [] }; renderPages(); } })])
+    ]);
+    if (!SITE) { sec.appendChild(h('div', { class: 'pt-empty', text: 'Loading…' })); loadSite().then(renderPages).catch(function () {}); }
+    else if (!PAGES.length) sec.appendChild(h('div', { class: 'pt-empty', text: 'No custom pages yet.' }));
+    PAGES.forEach(function (p, i) {
+      sec.appendChild(h('div', { class: 'ss-item' }, [
+        h('div', { class: 't' }, [(p.icon ? p.icon + ' ' : '') + p.title, h('small', { text: '#page/' + p.slug + ' · ' + (p.blocks || []).length + ' block' + ((p.blocks || []).length === 1 ? '' : 's') + (p.showInNav ? ' · in menu' : ' · hidden from menu') })]),
+        h('div', { class: 'a' }, [
+          h('button', { type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: function () { PAGES.splice(i - 1, 0, PAGES.splice(i, 1)[0]); saveOrder(); } }),
+          h('button', { type: 'button', title: 'Move down', text: '↓', disabled: i === PAGES.length - 1, onclick: function () { PAGES.splice(i + 1, 0, PAGES.splice(i, 1)[0]); saveOrder(); } }),
+          h('button', { type: 'button', text: 'Edit', onclick: function () { editPage(p.id); } }),
+          h('button', { type: 'button', text: 'View', onclick: function () { openCustomPage(p.slug); } }),
+          h('button', { type: 'button', class: 'danger', text: 'Delete', onclick: async function () {
+            if (!confirm('Delete the page "' + p.title + '"?')) return;
+            try { var j = await api('DELETE', '/api/site/pages/' + encodeURIComponent(p.id)); PAGES = j.pages; if (SITE) SITE.pages = PAGES; renderPages(); renderNavPages(); }
+            catch (e) { toast('error', 'Pages', e.message); }
+          } })
+        ])
+      ]));
+    });
+    box.appendChild(sec);
+  }
+  function editPage(id) {
+    var p = PAGES.find(function (x) { return x.id === id; });
+    if (!p) return;
+    EDIT = clone(p); EDIT.blocks = EDIT.blocks || [];
+    TAB = 'pages';
+    renderPages();
+  }
+  window.ssEditPage = editPage;
+
+  var BLOCK_NAMES = { heading: 'Heading', text: 'Text', image: 'Photo', callout: 'Callout', link: 'Link button', divider: 'Divider' };
+  function moveIn(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  function renderEditor() {
+    var box = document.getElementById('ss-pages');
+    var e = EDIT;
+    clear(box);
+    var status = h('div', { class: 'ss-msg' });
+    var nav = h('input', { type: 'checkbox' }); nav.checked = !!e.showInNav; nav.addEventListener('change', function () { e.showInNav = nav.checked; });
+    var sec = h('div', { class: 'st-sec' }, [
+      h('div', { class: 'cp-head', style: 'margin-bottom:4px' }, [h('h3', { text: e.id ? 'Edit page' : 'New page' }),
+        h('button', { class: 'wl-btn', type: 'button', text: '← Back to pages', onclick: function () { EDIT = null; renderPages(); } })]),
+      h('div', { class: 'ss-2' }, [
+        field('Page title', textInput(e.title, function (v) { e.title = v; }, 'e.g. Notes')),
+        field('Icon (optional emoji)', textInput(e.icon, function (v) { e.icon = v; }, '📄'))
+      ]),
+      field('Subtitle (optional)', textInput(e.subtitle, function (v) { e.subtitle = v; })),
+      e.id ? field('Web address name (slug)', textInput(e.slug, function (v) { e.slug = v; })) : null,
+      h('label', { class: 'ss-switch', style: 'margin-top:10px' }, [nav, 'Show in navigation'])
+    ]);
+    box.appendChild(sec);
+
+    var bsec = h('div', { class: 'st-sec' }, [h('h3', { text: 'Content' })]);
+    if (!e.blocks.length) bsec.appendChild(h('div', { class: 'mk-sub', text: 'No content yet. Add a block below.' }));
+    e.blocks.forEach(function (b, i) {
+      var body = h('div');
+      if (b.type === 'heading' || b.type === 'callout') {
+        var inp = b.type === 'heading' ? textInput(b.text, function (v) { b.text = v; }, 'Heading') : h('textarea', {});
+        if (b.type === 'callout') { inp.value = b.text || ''; inp.addEventListener('input', function () { b.text = inp.value; }); }
+        body.appendChild(inp);
+      } else if (b.type === 'text') {
+        var ta = h('textarea', { placeholder: 'Write your text here…' }); ta.value = b.text || ''; ta.addEventListener('input', function () { b.text = ta.value; });
+        body.appendChild(ta);
+      } else if (b.type === 'image') {
+        var url = textInput(b.url, function (v) { b.url = v; if (prev) prev.src = safeUrl(v) || ''; }, 'Paste an image URL (https://…)');
+        var prev = safeUrl(b.url) ? h('img', { class: 'prev', src: safeUrl(b.url), alt: '' }) : h('img', { class: 'prev', alt: '', style: 'display:none' });
+        var sizeSel = h('select', {});
+        [['small', 'Small'], ['medium', 'Medium'], ['full', 'Full width']].forEach(function (o) { sizeSel.appendChild(h('option', { value: o[0], text: o[1] })); });
+        sizeSel.value = b.size || 'medium'; sizeSel.addEventListener('change', function () { b.size = sizeSel.value; });
+        body.appendChild(h('div', { class: 'ss-actions', style: 'margin-top:0' }, [
+          h('button', { class: 'wl-btn', type: 'button', text: 'Upload photo', onclick: async function () { var m = await uploadFlow(status); if (m) { b.url = m.url; renderEditor(); } } }),
+          h('button', { class: 'wl-btn', type: 'button', text: 'Photo Library', onclick: async function () { var m = await pickFromLibrary(); if (m) { b.url = m.url; renderEditor(); } } })
+        ]));
+        body.appendChild(h('div', { class: 'ss-field' }, [h('span', { text: 'Or image URL' }), url]));
+        body.appendChild(h('div', { class: 'ss-2' }, [field('Caption (optional)', textInput(b.caption, function (v) { b.caption = v; })), field('Size', sizeSel)]));
+        body.appendChild(prev);
+      } else if (b.type === 'link') {
+        body.appendChild(h('div', { class: 'ss-2' }, [field('Button label', textInput(b.label, function (v) { b.label = v; }, 'Open')), field('Link (https://… or /page)', textInput(b.url, function (v) { b.url = v; }, 'https://'))]));
+      } else if (b.type === 'divider') {
+        body.appendChild(h('hr', { class: 'cp-div' }));
+      }
+      bsec.appendChild(h('div', { class: 'ss-block' }, [
+        h('div', { class: 'ss-block-h' }, [h('b', { text: BLOCK_NAMES[b.type] || b.type }), h('div', { class: 'a' }, [
+          h('button', { type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: function () { moveIn(e.blocks, i, -1); renderEditor(); } }),
+          h('button', { type: 'button', title: 'Move down', text: '↓', disabled: i === e.blocks.length - 1, onclick: function () { moveIn(e.blocks, i, 1); renderEditor(); } }),
+          h('button', { type: 'button', title: 'Delete block', text: '✕', onclick: function () { e.blocks.splice(i, 1); renderEditor(); } })
+        ])]),
+        body
+      ]));
+    });
+    var add = h('div', { class: 'ss-add' });
+    [['heading', '+ Heading'], ['text', '+ Text'], ['image', '+ Photo'], ['callout', '+ Callout'], ['link', '+ Link button'], ['divider', '+ Divider']].forEach(function (o) {
+      add.appendChild(h('button', { class: 'wl-btn', type: 'button', text: o[1], onclick: function () {
+        var b = { type: o[0] };
+        if (o[0] === 'image') { b.url = ''; b.caption = ''; b.size = 'medium'; }
+        else if (o[0] === 'link') { b.label = ''; b.url = ''; }
+        else if (o[0] !== 'divider') b.text = '';
+        e.blocks.push(b); renderEditor();
+      } }));
+    });
+    bsec.appendChild(add);
+    box.appendChild(bsec);
+
+    box.appendChild(h('div', { class: 'st-sec' }, [
+      h('div', { class: 'ss-actions', style: 'margin-top:0' }, [
+        h('button', { class: 'wl-btn primary', type: 'button', text: 'Save page', onclick: function () { savePage(false, status); } }),
+        e.id ? h('button', { class: 'wl-btn', type: 'button', text: 'Save & view page', onclick: function () { savePage(true, status); } }) : null,
+        h('button', { class: 'wl-btn', type: 'button', text: 'Cancel', onclick: function () { EDIT = null; renderPages(); } })
+      ]),
+      status
+    ]));
+  }
+  async function savePage(view, status) {
+    var e = EDIT;
+    if (!String(e.title || '').trim()) { msg(status, 'Please give the page a title.', 'err'); return; }
+    var payload = { title: e.title, subtitle: e.subtitle || '', icon: e.icon || '', showInNav: !!e.showInNav, blocks: e.blocks };
+    if (e.id && e.slug) payload.slug = e.slug;
+    msg(status, 'Saving…');
+    try {
+      var j = e.id ? await api('PUT', '/api/site/pages/' + encodeURIComponent(e.id), payload) : await api('POST', '/api/site/pages', payload);
+      PAGES = j.pages; if (SITE) SITE.pages = PAGES;
+      renderNavPages();
+      toast('success', 'Pages', 'Page saved');
+      if (view || !e.id) { EDIT = null; openCustomPage(j.page.slug); }
+      else { EDIT = clone(j.page); renderEditor(); msg(document.querySelector('#ss-pages .st-sec:last-child .ss-msg'), 'Saved.', 'ok'); }
+    } catch (err) { msg(status, err.message, 'err'); }
+  }
+
+  // ── Photos pane ──
+  function renderPhotos() {
+    var box = document.getElementById('ss-photos'); if (!box) return;
+    clear(box);
+    var status = h('div', { class: 'ss-msg' });
+    var grid = h('div', { class: 'ss-media' });
+    var sec = h('div', { class: 'st-sec' }, [
+      h('div', { class: 'cp-head', style: 'margin-bottom:4px' }, [h('div', {}, [h('h3', { text: 'Photo Library' }), h('div', { class: 'mk-sub', text: 'Photos you upload are stored on the server. Use them as your logo, banner, or inside custom pages.' })]),
+        h('button', { class: 'wl-btn primary', type: 'button', text: '+ Upload photo', onclick: async function () { var m = await uploadFlow(status); if (m) renderPhotos(); } })]),
+      status, grid
+    ]);
+    box.appendChild(sec);
+    api('GET', '/api/site/media').then(function (j) {
+      MEDIA = j.media || [];
+      clear(grid);
+      if (!MEDIA.length) { grid.appendChild(h('div', { class: 'pt-empty', text: 'No photos yet. Tap Upload photo to add one from your camera or gallery.' })); return; }
+      MEDIA.forEach(function (m) {
+        grid.appendChild(h('div', { class: 'ss-photo' }, [
+          h('img', { src: m.url, alt: m.name || '', loading: 'lazy', onclick: function () { window.open(m.url, '_blank', 'noopener'); } }),
+          h('div', { class: 'n', text: (m.name || m.id) + ' · ' + Math.max(1, Math.round((m.size || 0) / 1024)) + ' KB' }),
+          h('div', { class: 'a' }, [
+            h('button', { type: 'button', text: 'Copy URL', onclick: function () {
+              var full = location.origin + m.url;
+              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(function () { toast('success', 'Photos', 'Photo URL copied'); }, function () { prompt('Photo URL', full); });
+              else prompt('Photo URL', full);
+            } }),
+            h('button', { type: 'button', text: 'Set as logo', onclick: async function () {
+              try { var r = await api('PUT', '/api/site/config', { branding: { logoUrl: m.url } }); DRAFT = null; applySite(r); toast('success', 'Photos', 'Logo updated'); }
+              catch (e) { toast('error', 'Photos', e.message); }
+            } }),
+            h('button', { type: 'button', text: 'Delete', style: 'color:var(--down)', onclick: async function () {
+              if (!confirm('Delete this photo? Pages or the logo using it will no longer show it.')) return;
+              try { await api('DELETE', '/api/site/media/' + encodeURIComponent(m.id)); renderPhotos(); }
+              catch (e) { toast('error', 'Photos', e.message); }
+            } })
+          ])
+        ]));
+      });
+    }).catch(function (e) { msg(status, e.message, 'err'); });
+  }
+
+  // ── Strategies pane ──
+  var STRAT_FIELDS = [['leverage', 'Leverage (x)'], ['marginUsd', 'Margin per trade (US$)'], ['maxOpen', 'Max open trades'], ['stopMinPct', 'Smallest stop (%)'], ['stopMaxPct', 'Largest stop (%)'], ['maxHoldH', 'Max hold (hours)']];
+  function renderStrategies() {
+    var box = document.getElementById('ss-strategies'); if (!box) return;
+    clear(box);
+    box.appendChild(h('div', { class: 'pt-empty', text: 'Loading strategy settings…' }));
+    api('GET', '/api/paper/config').then(function (j) {
+      clear(box);
+      var intro = h('div', { class: 'st-sec' }, [h('h3', { text: 'Paper-trading strategies' }),
+        h('div', { class: 'mk-sub', text: 'Paper money only. Changes apply to new trades; trades already open keep the leverage and stop they opened with. Turning a strategy off stops it opening new trades, but its open trades are still managed.' })]);
+      box.appendChild(intro);
+      var inputs = {};
+      Object.keys(j.strategies).forEach(function (k) {
+        var s = j.strategies[k];
+        inputs[k] = {};
+        var on = h('input', { type: 'checkbox' }); on.checked = !s.off; inputs[k].off = on;
+        var fields = h('div', { class: 'ss-fields' });
+        STRAT_FIELDS.forEach(function (f) {
+          var inp = h('input', { type: 'number', inputmode: 'decimal', step: f[0] === 'marginUsd' || f[0].indexOf('stop') === 0 ? 'any' : '1', value: String(s[f[0]]) });
+          var lim = j.limits && j.limits[f[0]]; if (lim) { inp.min = lim[0]; inp.max = lim[1]; }
+          inputs[k][f[0]] = inp;
+          var dflt = s.defaults ? s.defaults[f[0]] : null;
+          fields.appendChild(field(f[1] + (dflt != null ? ' · default ' + dflt : ''), inp));
+        });
+        var card = h('div', { class: 'ss-strat' }, [
+          h('div', { class: 'ss-strat-h' }, [
+            h('div', {}, [h('h4', { text: s.name }), h('small', { text: (s.equity != null ? 'Balance US$' + Number(s.equity).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '') + ' · ' + (s.openCount || 0) + ' open' })]),
+            h('label', { class: 'ss-switch' }, [on, 'On'])
+          ]),
+          fields
+        ]);
+        if (k === 'maj') {
+          var mi = h('input', { type: 'text', value: (j.majors || []).join(', '), autocapitalize: 'characters' });
+          inputs.majors = mi;
+          card.appendChild(field('Coins this strategy trades (comma-separated) · default ' + (j.majorsDefault || []).join(', '), mi));
+        }
+        var rs = h('div', { class: 'ss-msg' });
+        card.appendChild(h('div', { class: 'ss-actions' }, [
+          h('button', { class: 'wl-btn danger', type: 'button', text: 'Reset balance to US$1,000', onclick: async function () {
+            if (!confirm('Reset ' + s.name + ' back to US$1,000? Its open and closed paper trades will be cleared. The other strategies are not affected.')) return;
+            try { await api('POST', '/api/paper/strategy/' + k + '/reset', {}); toast('success', 'Strategies', s.name + ' reset to US$1,000'); renderStrategies(); }
+            catch (e) { msg(rs, e.message, 'err'); }
+          } }),
+          h('button', { class: 'wl-btn', type: 'button', text: 'Restore defaults', onclick: function () {
+            STRAT_FIELDS.forEach(function (f) { inputs[k][f[0]].value = String(s.defaults[f[0]]); });
+            on.checked = true;
+            if (k === 'maj' && inputs.majors) inputs.majors.value = (j.majorsDefault || []).join(', ');
+          } })
+        ]), rs);
+        intro.appendChild(card);
+      });
+      var st = h('div', { class: 'ss-msg' });
+      intro.appendChild(h('div', { class: 'ss-actions' }, [
+        h('button', { class: 'wl-btn primary', type: 'button', text: 'Save changes', onclick: async function () {
+          var body = { strategies: {} };
+          Object.keys(inputs).forEach(function (k) {
+            if (k === 'majors') return;
+            var o = { off: !inputs[k].off.checked };
+            STRAT_FIELDS.forEach(function (f) { var v = inputs[k][f[0]].value; o[f[0]] = v === '' ? null : Number(v); });
+            body.strategies[k] = o;
+          });
+          if (inputs.majors) body.majors = inputs.majors.value;
+          msg(st, 'Saving…');
+          try { await api('PUT', '/api/paper/config', body); toast('success', 'Strategies', 'Strategy settings saved'); renderStrategies(); }
+          catch (e) { msg(st, e.message, 'err'); }
+        } }),
+        h('button', { class: 'wl-btn', type: 'button', text: 'Reload', onclick: renderStrategies })
+      ]), st);
+    }).catch(function (e) { clear(box); box.appendChild(h('div', { class: 'ss-msg err', text: e.message })); });
+  }
+
+  // ── startup ──
+  function startLanding() {
+    var hash = INITIAL_HASH || (location.hash || '').slice(1);
+    var m = hash.match(/^page\/([a-z0-9-]{1,80})$/);
+    if (m) { openCustomPage(m[1]); return; }
+    if (hash) return; // existing hash handling deals with other views
+    var t = SITE && SITE.tabs && SITE.tabs.defaultTab;
+    if (!t || t === 'overview') return;
+    var pm = String(t).match(/^page\/([a-z0-9-]{1,80})$/);
+    if (pm) { openCustomPage(pm[1]); return; }
+    if (t === 'settings') showView('settings');
+    else if (t === 'analyze' && typeof openAnalyze === 'function') openAnalyze();
+    else if (BUILTIN.indexOf(t) >= 0 && ['nfts', 'alerts', 'portfolio'].indexOf(t) < 0) showView(t);
+  }
+  window.addEventListener('hashchange', function () { var m = (location.hash || '').match(/^#page\/([a-z0-9-]{1,80})$/); if (m) openCustomPage(m[1]); });
+
+  loadSite().then(function () {
+    if (document.readyState === 'complete') startLanding();
+    else window.addEventListener('load', startLanding);
+  }).catch(function (e) { console.warn('site settings unavailable', e.message); });
+})();
 </script>
 </body>
 </html>

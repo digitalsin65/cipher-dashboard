@@ -26,7 +26,8 @@ const BREAKOUT_PORT = Number(process.env.BREAKOUT_PORT || 3847);
 const BREAKOUT_TARGET = `http://127.0.0.1:${BREAKOUT_PORT}`;
 
 app.use(cors());
-app.use(express.json());
+// Photo uploads carry base64 images, so that one route parses its own larger body (see siteconfig.js).
+app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/site/media') ? next() : express.json()(req, res, next));
 
 // ---- Sign-in. Required in production; set DASH_USER and DASH_PASSWORD on the host. ----
 const DASH_USER = process.env.DASH_USER || 'mike';
@@ -202,6 +203,9 @@ require('./analyze')(app, { CMC_API_KEY, ALCHEMY_API_KEY });
 
 // ---- Paper Trading tab: simulated Solana meme coin trades with fake money ----
 require('./papertrade')(app);
+
+// ---- Settings studio: appearance, custom pages, photo library (saved in the same data folder as paper trades) ----
+require('./siteconfig')(app);
 
 // Serve the dashboard HTML + built Breakout UI at /breakout/
 app.use(express.static(path.join(__dirname, 'public')));

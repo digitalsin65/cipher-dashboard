@@ -648,8 +648,8 @@ function summary() {
     const realised = st.closed.reduce((s, t) => s + t.pnl, 0);
     const equity = st.cash + openVal;
     out[k] = {
-      name: (STRATS[k] || {}).name || k, rule: (STRATS[k] || {}).rule || '', off: !!(STRATS[k] || {}).off, offNote: (STRATS[k] || {}).offNote || null,
-      positionUsd: (STRATS[k] || {}).positionUsd || POSITION_USD, cooling: Object.entries(st.cooldown || {}).filter(([c, v]) => !c.startsWith('sym:') && v > Date.now()).length, startedAt: st.startedAt || S.started, start: START_BALANCE, cash: st.cash, openValue: openVal, equity,
+      name: (STRATS[k] || {}).name || k, rule: (STRATS[k] || {}).rule || '', off: !!(STRATS[k] || {}).off || !!(STRATS[k] && STRATS[k].kind === 'agg' && aggMod.eff(k).off), offNote: (STRATS[k] || {}).offNote || ((STRATS[k] && STRATS[k].kind === 'agg' && aggMod.eff(k).off) ? 'Turned off in Settings. Open trades are still managed until they close.' : null),
+      positionUsd: STRATS[k] && STRATS[k].kind === 'agg' ? aggMod.eff(k).marginUsd : ((STRATS[k] || {}).positionUsd || POSITION_USD), cooling: Object.entries(st.cooldown || {}).filter(([c, v]) => !c.startsWith('sym:') && v > Date.now()).length, startedAt: st.startedAt || S.started, start: START_BALANCE, cash: st.cash, openValue: openVal, equity,
       pnl: equity - START_BALANCE, pnlPct: (equity - START_BALANCE) / START_BALANCE * 100, realised,
       trades: st.closed.length, wins, winRate: st.closed.length ? wins / st.closed.length * 100 : null,
       best: st.closed.reduce((b, t) => (!b || t.pnlPct > b.pnlPct ? t : b), null),
@@ -657,7 +657,7 @@ function summary() {
       open: st.open.map(t => ({ ...t, value: t.qty * (t.lastPrice || t.entryPrice) * (1 - COST), pnlPct: ((t.lastPrice || t.entryPrice) / t.entryPrice - 1) * 100 })),
       closed: st.closed.slice(0, 100),
     };
-    if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: STRATS[k].positionUsd, leverage: STRATS[k].leverage, scan: levSum.scan, error: agg.error });
+    if (levSum) Object.assign(out[k], { kind: 'lev', open: levSum.open, longs: levSum.longs, shorts: levSum.shorts, positionUsd: aggMod.eff(k).marginUsd, leverage: aggMod.eff(k).leverage, scan: levSum.scan, error: agg.error });
   }
   return out;
 }
@@ -683,6 +683,30 @@ module.exports = function mountPaper(app) {
     if (keepLev && keepLev.universe) S.lev = { universe: keepLev.universe }; // coin list for My leverage
     if (keepManual) { S.manual = keepManual; S.manualHistory = keepManualHist; } // your own leverage account has its own Reset
     save(); setTimeout(scan, 500); res.json({ ok: true });
+  });
+  // Strategy settings from Settings > Strategies (overrides saved in paper-config.json next to the paper data).
+  app.get('/api/paper/config', (req, res) => {
+    syncFromDisk();
+    const c = aggMod.publicPaperConfig();
+    for (const k of Object.keys(c.strategies)) { const st = S.strategies[k]; c.strategies[k].equity = st ? +(st.cash + agg.summarise(k, st).openValue).toFixed(2) : null; c.strategies[k].openCount = st ? st.open.length : 0; }
+    res.json({ ok: true, ...c });
+  });
+  if (typeof app.put !== 'function') return; // test harness with a stub app
+  app.put('/api/paper/config', (req, res) => {
+    try { const c = aggMod.applyPaperConfig(req.body || {}); res.json({ ok: true, ...c }); }
+    catch (e) { if (!e.status) console.error('[paper] strategy settings save failed', e.message); res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Could not save strategy settings' }); }
+  });
+  // Reset ONE strategy back to US$1,000. Its open and closed paper trades are cleared; the others are untouched.
+  // A copy of the whole paper file is kept first.
+  app.post('/api/paper/strategy/:key/reset', (req, res) => {
+    const key = String(req.params.key || '');
+    if (!aggMod.KEYS.includes(key) || !STRATS[key]) return res.status(404).json({ ok: false, error: 'Unknown strategy' });
+    syncFromDisk();
+    try { const bk = FILE + '.before-reset-' + key + '-' + Date.now(); if (fs.existsSync(FILE)) fs.copyFileSync(FILE, bk); else fs.writeFileSync(bk, JSON.stringify(S)); } catch (e) {}
+    S.strategies[key] = { cash: START_BALANCE, open: [], closed: [], cooldown: {}, startedAt: Date.now() };
+    if (S.agg && S.agg.scan) delete S.agg.scan[key];
+    save();
+    res.json({ ok: true, key, strategies: summary() });
   });
 };
 module.exports._checkPrices = checkPrices; // used by tests

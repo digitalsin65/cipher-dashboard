@@ -42,6 +42,136 @@ const STRATS = {
 const KEYS = Object.keys(STRATS);
 const dirOf = side => (side === 'short' ? -1 : 1);
 const liqPctFor = lev => 1 / lev - 0.01;          // 1% maintenance buffer before the margin is gone
+
+// ---------- Settings overrides (Settings > Strategies) ----------
+// Mike can change a few numbers per strategy from the Settings page. They are saved in paper-config.json next to the
+// paper data file. With no saved overrides every strategy runs exactly on the defaults above.
+const fsO = require('fs');
+const pathO = require('path');
+const osO = require('os');
+const PAPER_FILE_FOR_CFG = process.env.PAPER_FILE || pathO.join(osO.homedir(), 'cipher-data', 'papertrade.json');
+const CONFIG_FILE = process.env.PAPER_CONFIG_FILE || pathO.join(pathO.dirname(PAPER_FILE_FOR_CFG), 'paper-config.json');
+const LIMITS = {
+  leverage: [1, 25], marginUsd: [20, 1000], maxOpen: [1, 10],
+  stopMinPct: [0.2, 15], stopMaxPct: [0.3, 20], maxHoldH: [1, 720],
+};
+let OV = { strategies: {}, majors: null };
+let ovMtime = -1;
+function readOverrides() {
+  try {
+    const m = fsO.statSync(CONFIG_FILE).mtimeMs;
+    if (m === ovMtime) return;
+    const j = JSON.parse(fsO.readFileSync(CONFIG_FILE, 'utf8'));
+    OV = { strategies: j && typeof j.strategies === 'object' && j.strategies ? j.strategies : {}, majors: Array.isArray(j && j.majors) && j.majors.length ? j.majors : null };
+    ovMtime = m;
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.warn('[agg] could not read strategy settings, using defaults:', e.message);
+    OV = { strategies: {}, majors: null }; ovMtime = -1;
+  }
+}
+function saveOverrides(next) {
+  fsO.mkdirSync(pathO.dirname(CONFIG_FILE), { recursive: true });
+  const tmp = CONFIG_FILE + '.tmp';
+  fsO.writeFileSync(tmp, JSON.stringify(next, null, 1));
+  fsO.renameSync(tmp, CONFIG_FILE);
+  ovMtime = -1; readOverrides();
+}
+// Effective settings for one strategy: defaults plus any saved override.
+function eff(key) {
+  readOverrides();
+  const base = STRATS[key];
+  const o = (OV.strategies && OV.strategies[key]) || {};
+  const p = { ...base.p };
+  if (o.stopMinPct != null) p.stopMin = o.stopMinPct / 100;
+  if (o.stopMaxPct != null) p.stopMax = o.stopMaxPct / 100;
+  if (o.maxHoldH != null) p.maxHoldH = o.maxHoldH;
+  return {
+    ...base, p,
+    leverage: o.leverage != null ? o.leverage : base.leverage,
+    marginUsd: o.marginUsd != null ? o.marginUsd : base.marginUsd,
+    maxOpen: o.maxOpen != null ? o.maxOpen : base.maxOpen,
+    off: o.off === true,
+  };
+}
+function effMajors() { readOverrides(); return OV.majors || MAJORS; }
+function defaultsFor(key) {
+  const b = STRATS[key];
+  return { off: false, leverage: b.leverage, marginUsd: b.marginUsd, maxOpen: b.maxOpen, stopMinPct: +(b.p.stopMin * 100).toFixed(2), stopMaxPct: +(b.p.stopMax * 100).toFixed(2), maxHoldH: b.p.maxHoldH };
+}
+function publicPaperConfig() {
+  readOverrides();
+  const strategies = {};
+  for (const k of KEYS) {
+    const e = eff(k);
+    strategies[k] = { name: STRATS[k].name, off: e.off, leverage: e.leverage, marginUsd: e.marginUsd, maxOpen: e.maxOpen, stopMinPct: +(e.p.stopMin * 100).toFixed(2), stopMaxPct: +(e.p.stopMax * 100).toFixed(2), maxHoldH: e.p.maxHoldH, defaults: defaultsFor(k), overrides: { ...((OV.strategies || {})[k] || {}) } };
+  }
+  return { strategies, majors: effMajors(), majorsDefault: MAJORS, limits: LIMITS };
+}
+class CfgBad extends Error { constructor(m) { super(m); this.status = 400; } }
+function num(v, [lo, hi], label, int) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new CfgBad(label + ' must be a number');
+  if (int && !Number.isInteger(n)) throw new CfgBad(label + ' must be a whole number');
+  if (n < lo || n > hi) throw new CfgBad(label + ' must be between ' + lo + ' and ' + hi);
+  return n;
+}
+// body: { strategies: { brk: { off, leverage, marginUsd, maxOpen, stopMinPct, stopMaxPct, maxHoldH } }, majors: "BTC, ETH" | [...] }
+// A field set to null (or equal to the default) removes that override.
+function applyPaperConfig(body) {
+  readOverrides();
+  if (!body || typeof body !== 'object') throw new CfgBad('Bad settings');
+  const next = { strategies: JSON.parse(JSON.stringify(OV.strategies || {})), majors: OV.majors };
+  if (body.strategies !== undefined) {
+    if (!body.strategies || typeof body.strategies !== 'object') throw new CfgBad('Bad strategy settings');
+    for (const [k, o] of Object.entries(body.strategies)) {
+      if (!KEYS.includes(k)) throw new CfgBad('Unknown strategy ' + String(k).slice(0, 20));
+      if (!o || typeof o !== 'object') throw new CfgBad('Bad settings for ' + k);
+      const cur = { ...(next.strategies[k] || {}) };
+      const d = defaultsFor(k);
+      for (const f of ['leverage', 'marginUsd', 'maxOpen', 'stopMinPct', 'stopMaxPct', 'maxHoldH']) {
+        if (o[f] === undefined) continue;
+        if (o[f] === null || o[f] === '') { delete cur[f]; continue; }
+        const v = num(o[f], LIMITS[f], STRATS[k].name + ' ' + f, f === 'maxOpen' || f === 'leverage');
+        if (v === d[f]) delete cur[f]; else cur[f] = v;
+      }
+      if (o.off !== undefined) { if (o.off === true) cur.off = true; else delete cur.off; }
+      if (Object.keys(cur).length) next.strategies[k] = cur; else delete next.strategies[k];
+    }
+  }
+  if (body.majors !== undefined) {
+    if (body.majors === null) next.majors = null;
+    else {
+      const list = Array.isArray(body.majors) ? body.majors : String(body.majors).split(/[\s,]+/);
+      const syms = [...new Set(list.map(x => String(x).trim().toUpperCase()).filter(Boolean))];
+      if (!syms.length) throw new CfgBad('Majors coin list needs at least one coin');
+      if (syms.length > 15) throw new CfgBad('Majors coin list can have at most 15 coins');
+      for (const s of syms) if (!/^[A-Z0-9]{2,15}$/.test(s)) throw new CfgBad('Bad coin symbol: ' + s.slice(0, 20));
+      next.majors = syms.join(',') === MAJORS.join(',') ? null : syms;
+    }
+  }
+  // check the result keeps every stop inside the liquidation distance
+  const prev = OV;
+  OV = { strategies: next.strategies, majors: next.majors };
+  try {
+    for (const k of KEYS) {
+      const e = effNoReload(k);
+      if (e.p.stopMin > e.p.stopMax) throw new CfgBad(STRATS[k].name + ': smallest stop cannot be bigger than the largest stop');
+      if (e.p.stopMax >= liqPctFor(e.leverage)) throw new CfgBad(STRATS[k].name + ': at ' + e.leverage + 'x the largest stop must be under ' + (liqPctFor(e.leverage) * 100).toFixed(1) + '% (liquidation distance)');
+    }
+  } catch (e) { OV = prev; throw e; }
+  OV = prev;
+  saveOverrides({ strategies: next.strategies, majors: next.majors, updated: Date.now() });
+  return publicPaperConfig();
+}
+function effNoReload(key) {
+  const base = STRATS[key];
+  const o = (OV.strategies && OV.strategies[key]) || {};
+  const p = { ...base.p };
+  if (o.stopMinPct != null) p.stopMin = o.stopMinPct / 100;
+  if (o.stopMaxPct != null) p.stopMax = o.stopMaxPct / 100;
+  if (o.maxHoldH != null) p.maxHoldH = o.maxHoldH;
+  return { ...base, p, leverage: o.leverage != null ? o.leverage : base.leverage };
+}
 const liqPriceFor = (side, entry, lev) => entry * (1 - dirOf(side) * liqPctFor(lev));
 
 // ---------- indicators ----------
@@ -73,7 +203,7 @@ function prep(d) {
 // ---------- signals (pure) ----------
 // Each returns { side, stopPct, atrPct?, tp?, score } or null. i = index of the last closed candle on the strategy's timeframe.
 function sigBrk(sym, i, p) {
-  const st = STRATS.brk, x = p.h1, c = x.c; if (i < 60 || !x.atr[i]) return null;
+  const st = eff('brk'), x = p.h1, c = x.c; if (i < 60 || !x.atr[i]) return null;
   let hi = -Infinity, lo = Infinity, vs = 0;
   for (let k = i - st.p.look; k < i; k++) { hi = Math.max(hi, c[k][2]); lo = Math.min(lo, c[k][3]); }
   for (let k = i - 20; k < i; k++) vs += c[k][5];
@@ -93,7 +223,7 @@ function bands(x, i, prm) {
   return { m, up: m + prm.bbK * sd, dn: m - prm.bbK * sd, kup: m + prm.kcK * x.atr[i], kdn: m - prm.kcK * x.atr[i] };
 }
 function sigSqz(sym, i, p) {
-  const st = STRATS.sqz, x = p.h1, c = x.c; if (i < 60) return null;
+  const st = eff('sqz'), x = p.h1, c = x.c; if (i < 60) return null;
   let sq = 0; for (let k = i - 8; k < i; k++) { const b = bands(x, k, st.p); if (b && b.up < b.kup && b.dn > b.kdn) sq++; }
   if (sq < st.p.need) return null;
   const b = bands(x, i, st.p); let vs = 0; for (let k = i - 20; k < i; k++) vs += c[k][5];
@@ -107,7 +237,7 @@ function sigSqz(sym, i, p) {
   return null;
 }
 function sigRev(sym, i, p) {
-  const st = STRATS.rev, x = p.m15, c = x.c; if (i < 60 || x.rsi[i] == null || x.rsi[i - 1] == null) return null;
+  const st = eff('rev'), x = p.m15, c = x.c; if (i < 60 || x.rsi[i] == null || x.rsi[i - 1] == null) return null;
   const [ts, o, h, l, cl] = c[i], rng = h - l; if (!(rng > 0)) return null;
   const rmin = Math.min(x.rsi[i], x.rsi[i - 1]), rmax = Math.max(x.rsi[i], x.rsi[i - 1]);
   const ch6 = cl / c[i - 24][4] - 1;
@@ -124,7 +254,7 @@ function sigRev(sym, i, p) {
   return null;
 }
 function sigMaj(sym, i, p) {
-  const st = STRATS.maj; if (!MAJORS.includes(sym)) return null;
+  const st = eff('maj'); if (!effMajors().includes(sym)) return null;
   const x = p.h1, c = x.c; if (i < 60 || !x.atr[i]) return null;
   const t = c[i][0] + 3600e3, j = idxAt(p.h4.c, 4 * 3600e3, t); if (j < 200) return null;
   const h4 = p.h4;
@@ -143,7 +273,7 @@ const SIGNAL = { brk: sigBrk, sqz: sigSqz, rev: sigRev, maj: sigMaj };
 
 // ---------- P&L math ----------
 function openPosition(key, { symbol, name, pair, price, sig, now = Date.now(), margin }) {
-  const st = STRATS[key], d = dirOf(sig.side), m = margin || st.marginUsd;
+  const st = eff(key), d = dirOf(sig.side), m = margin || st.marginUsd;
   const notional = m * st.leverage;
   const t = {
     kind: 'lev', strat: key, id: key + '-' + now + '-' + symbol, token: 'lev:' + symbol, symbol, name, pair, side: sig.side, leverage: st.leverage,
@@ -174,7 +304,7 @@ function closeMath(t, price, liquidated) {
 const stopReason = t => (t.stopKind === 'trail' ? 'Trailing stop' : t.stopKind === 'breakeven' ? 'Break-even stop' : 'Stop loss');
 // Price update for one trade. Moves the trailing stop in the trade's favour only. Returns an exit reason or null.
 function checkExit(t, price, now = Date.now()) {
-  const st = STRATS[t.strat], prm = st.p, d = dirOf(t.side);
+  const st = eff(t.strat), prm = st.p, d = dirOf(t.side);
   t.best = d > 0 ? Math.max(t.best || t.entryPrice, price) : Math.min(t.best || t.entryPrice, price);
   if (d * (price - t.liqPrice) <= 0) return 'Liquidated';
   if (t.takeProfit && d * (price - t.takeProfit) >= 0) return 'Take profit';
@@ -257,7 +387,7 @@ function createAggLev({ getS, save, isLeader, syncFromDisk }) {
     st.open = st.open.filter(x => x !== t);
     st.closed.unshift({ ...t, exitPrice: price, exitAt: now, proceeds: m.proceeds, exitFee: m.exitFee, pnl: m.pnl, pnlPct: m.pnlPct, movePct: m.movePct, reason });
     if (st.closed.length > 500) st.closed.length = 500;
-    if (m.pnl < 0) { st.cooldown = st.cooldown || {}; st.cooldown[t.symbol] = now + STRATS[t.strat].cooldownH * 3600e3; }
+    if (m.pnl < 0) { st.cooldown = st.cooldown || {}; st.cooldown[t.symbol] = now + eff(t.strat).cooldownH * 3600e3; }
   }
   const active = S => KEYS.filter(k => S.strategies[k]);
 
@@ -301,6 +431,7 @@ function createAggLev({ getS, save, isLeader, syncFromDisk }) {
     if (getS() !== S0) return;
     S.lev = S.lev || {}; if (A.universe && A.universe.length) S.lev.universe = A.universe; // My leverage coin list
     const coins = (A.universe || []).filter(c => c.pair);
+    for (const sym of effMajors()) if (!coins.some(c => c.symbol === sym)) coins.push({ id: sym.toLowerCase(), symbol: sym, name: sym, pair: sym + 'USDT' });
     const need15 = keys.includes('rev'), need1h = keys.some(k => k !== 'rev');
     const data = {};
     for (const c of coins) {
@@ -316,10 +447,11 @@ function createAggLev({ getS, save, isLeader, syncFromDisk }) {
     let prices = null;
     for (const key of keys) {
       const st = S.strategies[key]; if (!st) continue;
-      const def = STRATS[key], tf = def.tf === '1h' ? 'h1' : 'm15';
+      const def = eff(key), tf = def.tf === '1h' ? 'h1' : 'm15';
+      if (def.off) { A.lastBar = A.lastBar || {}; A.lastBar[key] = Math.floor(now / def.tfMs); continue; }
       const cands = []; let checked = 0, failed = 0;
       for (const { coin, p, err } of Object.values(data)) {
-        if (def.majors && !MAJORS.includes(coin.symbol)) continue;
+        if (def.majors && !effMajors().includes(coin.symbol)) continue;
         checked++;
         if (err || !p || !p[tf] || p[tf].c.length < 61) { failed++; continue; }
         const i = p[tf].c.length - 1;
@@ -386,4 +518,4 @@ function createAggLev({ getS, save, isLeader, syncFromDisk }) {
   return { tick, summarise, get error() { return lastErr; } };
 }
 
-module.exports = { STRATS, KEYS, MAJORS, TICK_MS, FEE, liqPctFor, liqPriceFor, atr, prep, idxAt, sigBrk, sigSqz, sigRev, sigMaj, SIGNAL, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, replayGap, createAggLev };
+module.exports = { eff, effMajors, publicPaperConfig, applyPaperConfig, CONFIG_FILE, STRATS, KEYS, MAJORS, TICK_MS, FEE, liqPctFor, liqPriceFor, atr, prep, idxAt, sigBrk, sigSqz, sigRev, sigMaj, SIGNAL, openPosition, unrealised, accrueFunding, positionValue, closeMath, checkExit, replayGap, createAggLev };
